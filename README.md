@@ -1,5 +1,8 @@
 # Gonzaga University — NBA Data Analysis (2027 USC Sports Data Analytics Competition)
 
+* **Live Interactive App:** https://blank-app-g2vl479whbu.streamlit.app/
+* **GitHub Pages Portal:** https://iteshome.github.io/gonzaga-university-nba-data-analysis/
+
 Real-time NBA coaching, substitution, and end-game decision workbench built over **3,976 NBA games (2023–26 + Dec 2026)**:
 
 1. **Live Game Center (`🔴 Live Game Center`):** Connects to `nba_api.live` (`ScoreBoard`, `BoxScore`, `PlayByPlay`) for active-roster filtering, exact 5v5 `oncourt` lineups, foul-trouble protection, real-time Hydration Sponsor readiness scores, and automatic Q4 last-5:00 strategy calls.
