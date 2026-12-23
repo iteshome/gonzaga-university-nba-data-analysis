@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gonzaga University NBA Data Analysis | 2027 USC Sports Analytics</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #151b26;
+      --border: #263042;
+      --accent: #f97316;
+      --accent2: #38bdf8;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1.75rem;
+      margin-bottom: 2rem;
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(249, 115, 22, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(249, 115, 22, 0.4);
+      padding: 0.2rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+    }
+    h1 { font-size: 2.2rem; margin: 0.75rem 0 0.5rem; line-height: 1.2; }
+    .sub { color: var(--muted); max-width: 780px; margin: 0 0 1.25rem; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+    .btn {
+      display: inline-block;
+      padding: 0.65rem 1.15rem;
+      border-radius: 8px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      color: var(--text);
+      background: var(--card);
+    }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #0b0f17; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1rem; margin: 1.5rem 0 2rem; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.15rem;
+    }
+    .kpi { font-size: 1.75rem; font-weight: 700; color: var(--accent2); margin-bottom: 0.2rem; }
+    .kpi-label { font-size: 0.88rem; color: var(--muted); }
+    h2 { font-size: 1.3rem; margin: 2rem 0 0.75rem; border-left: 3px solid var(--accent); padding-left: 0.65rem; }
+    table { width: 100%; border-collapse: collapse; background: var(--card); border-radius: 10px; overflow: hidden; margin-top: 0.75rem; }
+    th, td { text-align: left; padding: 0.65rem 0.85rem; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+    th { color: var(--muted); font-weight: 600; background: #101520; }
+    .note {
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 10px;
+      padding: 1rem 1.15rem;
+      margin-top: 1.5rem;
+      font-size: 0.92rem;
+    }
+    code { background: #1e293b; padding: 0.15rem 0.4rem; border-radius: 4px; font-size: 0.86rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <span class="badge">GONZAGA UNIVERSITY • 2027 USC SPORTS ANALYTICS COMPETITION</span>
+      <h1>Gonzaga University — NBA Data Analysis &amp; Live Co-Pilot</h1>
+      <p class="sub">
+        Real-time bench decision engine built over <strong>3,976 NBA games (2023–26 + Dec 2026)</strong>,
+        <strong>113,487 5v5 stints</strong>, and <strong>3.71M 1v1 matchup possessions</strong>—combining live active-roster
+        substitution recommendations, an empirical Hydration Sponsor stamina model, 1v1 length-vs-speed scouting,
+        and a last-5-minute Win Probability &amp; pace simulator.
+      </p>
+      <div class="cta-row">
+        <a id="liveAppLink" class="btn btn-primary" href="https://share.streamlit.io/" target="_blank" rel="noopener">
+          🚀 Launch Live Interactive App (Streamlit Cloud)
+        </a>
+        <a class="btn" href="../" target="_blank" rel="noopener">📦 View GitHub Repository</a>
+      </div>
+      <div class="note">
+        <strong>Live Deployment Note:</strong> GitHub Pages hosts static HTML/JS, while live NBA feeds (<code>nba_api.live</code> ScoreBoard,
+        BoxScore active rosters, and PlayByPlay) run on Python in <code>app.py</code>. Deploy the repo on
+        <strong>Streamlit Community Cloud</strong> (1-click from GitHub using <code>app.py</code> + <code>requirements.txt</code>)
+        and update the Launch button URL above to your <code>*.streamlit.app</code> link for judges.
+      </div>
+    </header>
+
+    <div class="grid">
+      <div class="card">
+        <div class="kpi">0.976 / 0.918</div>
+        <div class="kpi-label">Spline GAM Win Probability ROC-AUC (All / |Margin| ≤ 10 Clutch)</div>
+      </div>
+      <div class="card">
+        <div class="kpi">-2.46% eFG</div>
+        <div class="kpi-label">Empirical Redline (&lt;40 Hydration Sponsor) drop across 535,195 non-garbage shots</div>
+      </div>
+      <div class="card">
+        <div class="kpi">+4.72 NetRtg</div>
+        <div class="kpi-label">Own Star(s) On vs. Opponent Stars Resting (110,189 poss)</div>
+      </div>
+      <div class="card">
+        <div class="kpi">19.85 vs 25.35</div>
+        <div class="kpi-label">1v1 Pts/100: Taller/Longer &amp; NOT Slower vs. Taller/Longer BUT Slower</div>
+      </div>
+    </div>
+
+    <h2>1. Live Game Center Capabilities</h2>
+    <table>
+      <thead>
+        <tr><th>Module</th><th>Live Data Source</th><th>Actionable Bench Output</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Roster &amp; Foul Guard</strong></td>
+          <td><code>nba_api.live.BoxScore</code></td>
+          <td>Filters strictly to <code>status == 'ACTIVE'</code> players, tracks exact 5v5 <code>oncourt</code> sets, and protects players in foul trouble.</td>
+        </tr>
+        <tr>
+          <td><strong>Hydration Sponsor Readiness</strong></td>
+          <td><code>nba_api.live.PlayByPlay</code> + 535K shot model</td>
+          <td>Real-time 0–100 stamina from continuous stint time, cumulative load, and bench recovery; flags individual Heavy-Fade vs. Ironman outliers.</td>
+        </tr>
+        <tr>
+          <td><strong>1v1 Length × Speed Scout</strong></td>
+          <td>3.71M <code>matchups</code> + Combine + SpeedDistance</td>
+          <td>Finds same-type bench upgrades who are taller or longer wingspan without losing speed (+4.38 pts/100 swing vs. slower defenders).</td>
+        </tr>
+        <tr>
+          <td><strong>Last-5:00 Pace Co-Pilot</strong></td>
+          <td>84,847 clutch possessions + Spline GAM</td>
+          <td>Evaluates Keeping a Lead vs. Mounting a Comeback with similar-game Win% and expected ΔWP across pace tiers.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>2. Run Locally</h2>
+    <p><code>uv run streamlit run app.py</code> &nbsp;|&nbsp; Tests: <code>uv run python -m unittest discover -s tests -v</code></p>
+  </div>
+</body>
+</html>

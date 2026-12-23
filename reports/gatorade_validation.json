@@ -1,0 +1,64 @@
+{
+  "n_shots_modeled": 535195,
+  "n_games": 3914,
+  "oof_rmse": 0.59673,
+  "oof_corr": 0.0191,
+  "ridge_standardized_coefs": {
+    "contMin": 0.007037,
+    "contOver6": -0.006241,
+    "contUnder2": -0.00672,
+    "cumMin": -0.011922,
+    "cumOver22": -0.001346,
+    "benchRestEffective": 0.005592,
+    "isSecondHalf": 0.005565,
+    "playerAge": 6.1e-05,
+    "playerUsg": 0.001655,
+    "playerSpeed": -0.000491
+  },
+  "gatorade_tier_validation": [
+    {
+      "gatoradeTier": "Redline (<40)",
+      "shots": 18182,
+      "avgContMin": 10.6384,
+      "avgCumMin": 33.9189,
+      "avgBenchRestMin": 0.0886,
+      "meanEFG": 0.5128,
+      "efgResidual": -0.0248,
+      "threeShare": 0.4287,
+      "rimShare": 0.3039
+    },
+    {
+      "gatoradeTier": "Fatigued (40-59)",
+      "shots": 45510,
+      "avgContMin": 7.2835,
+      "avgCumMin": 27.2883,
+      "avgBenchRestMin": 0.0611,
+      "meanEFG": 0.529,
+      "efgResidual": -0.0114,
+      "threeShare": 0.395,
+      "rimShare": 0.311
+    },
+    {
+      "gatoradeTier": "Normal (60-79)",
+      "shots": 134427,
+      "avgContMin": 5.5369,
+      "avgCumMin": 18.4206,
+      "avgBenchRestMin": 0.3523,
+      "meanEFG": 0.5424,
+      "efgResidual": 0.0003,
+      "threeShare": 0.3967,
+      "rimShare": 0.3237
+    },
+    {
+      "gatoradeTier": "Peak/Fresh (80-100)",
+      "shots": 337076,
+      "avgContMin": 2.7407,
+      "avgCumMin": 9.1524,
+      "avgBenchRestMin": 2.4634,
+      "meanEFG": 0.5458,
+      "efgResidual": 0.0028,
+      "threeShare": 0.4115,
+      "rimShare": 0.3191
+    }
+  ]
+}

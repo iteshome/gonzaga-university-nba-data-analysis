@@ -1,0 +1,799 @@
+{
+  "total_pair_seasons": 385913,
+  "total_partial_poss": 3712830.0,
+  "height_1v1_outcomes": [
+    {
+      "bucket": "Def Shorter (\u2264 -4\")",
+      "pairSeasons": 85826,
+      "partialPoss": 572946.0,
+      "fga": 161535,
+      "ptsPer100Poss": 32.13,
+      "pts100VsOffBase": 5.98,
+      "efgPct": 0.5138,
+      "efgVsOffBase": -0.0149,
+      "fg3Pct": 0.3631,
+      "blkPerFGA": 0.046,
+      "foulsPer100": 1.86,
+      "tovPer100": 3.55
+    },
+    {
+      "bucket": "Def Slightly Shorter (-2 to -3\")",
+      "pairSeasons": 58135,
+      "partialPoss": 627034.0,
+      "fga": 124065,
+      "ptsPer100Poss": 23.42,
+      "pts100VsOffBase": -1.28,
+      "efgPct": 0.5256,
+      "efgVsOffBase": -0.0096,
+      "fg3Pct": 0.3577,
+      "blkPerFGA": 0.0383,
+      "foulsPer100": 1.55,
+      "tovPer100": 2.67
+    },
+    {
+      "bucket": "Same Height (\u00b11\")",
+      "pairSeasons": 100137,
+      "partialPoss": 1268195.0,
+      "fga": 222629,
+      "ptsPer100Poss": 21.23,
+      "pts100VsOffBase": -2.89,
+      "efgPct": 0.5355,
+      "efgVsOffBase": -0.0029,
+      "fg3Pct": 0.3572,
+      "blkPerFGA": 0.034,
+      "foulsPer100": 1.46,
+      "tovPer100": 2.43
+    },
+    {
+      "bucket": "Def Taller (+2 to +3\")",
+      "pairSeasons": 57682,
+      "partialPoss": 646965.0,
+      "fga": 113941,
+      "ptsPer100Poss": 21.79,
+      "pts100VsOffBase": -1.62,
+      "efgPct": 0.5469,
+      "efgVsOffBase": 0.0063,
+      "fg3Pct": 0.3589,
+      "blkPerFGA": 0.0309,
+      "foulsPer100": 1.53,
+      "tovPer100": 2.46
+    },
+    {
+      "bucket": "Def Much Taller (+4\"+)",
+      "pairSeasons": 84132,
+      "partialPoss": 597690.0,
+      "fga": 120882,
+      "ptsPer100Poss": 26.13,
+      "pts100VsOffBase": 3.5,
+      "efgPct": 0.5722,
+      "efgVsOffBase": 0.0293,
+      "fg3Pct": 0.3519,
+      "blkPerFGA": 0.0255,
+      "foulsPer100": 1.78,
+      "tovPer100": 2.75
+    }
+  ],
+  "wingspan_1v1_outcomes": [
+    {
+      "bucket": "Def Shorter Wingspan (\u2264 -4\")",
+      "pairSeasons": 39112,
+      "partialPoss": 294687.0,
+      "fga": 73350,
+      "ptsPer100Poss": 28.65,
+      "pts100VsOffBase": 3.56,
+      "efgPct": 0.5156,
+      "efgVsOffBase": -0.0138,
+      "fg3Pct": 0.3592,
+      "blkPerFGA": 0.0456,
+      "foulsPer100": 1.72,
+      "tovPer100": 3.3
+    },
+    {
+      "bucket": "Def Slightly Shorter (-1.5 to -4\")",
+      "pairSeasons": 27448,
+      "partialPoss": 299852.0,
+      "fga": 56305,
+      "ptsPer100Poss": 22.53,
+      "pts100VsOffBase": -1.54,
+      "efgPct": 0.5334,
+      "efgVsOffBase": -0.0022,
+      "fg3Pct": 0.3663,
+      "blkPerFGA": 0.037,
+      "foulsPer100": 1.48,
+      "tovPer100": 2.51
+    },
+    {
+      "bucket": "Even Wingspan (\u00b11.5\")",
+      "pairSeasons": 37696,
+      "partialPoss": 438015.0,
+      "fga": 76300,
+      "ptsPer100Poss": 21.0,
+      "pts100VsOffBase": -2.76,
+      "efgPct": 0.5326,
+      "efgVsOffBase": -0.006,
+      "fg3Pct": 0.3526,
+      "blkPerFGA": 0.0322,
+      "foulsPer100": 1.44,
+      "tovPer100": 2.39
+    },
+    {
+      "bucket": "Def Longer (+1.5 to +4\")",
+      "pairSeasons": 26905,
+      "partialPoss": 298901.0,
+      "fga": 52198,
+      "ptsPer100Poss": 21.33,
+      "pts100VsOffBase": -2.1,
+      "efgPct": 0.5409,
+      "efgVsOffBase": -0.0006,
+      "fg3Pct": 0.3614,
+      "blkPerFGA": 0.0298,
+      "foulsPer100": 1.46,
+      "tovPer100": 2.33
+    },
+    {
+      "bucket": "Def Much Longer (+4\"+)",
+      "pairSeasons": 36809,
+      "partialPoss": 283358.0,
+      "fga": 55005,
+      "ptsPer100Poss": 24.7,
+      "pts100VsOffBase": 1.72,
+      "efgPct": 0.5643,
+      "efgVsOffBase": 0.0189,
+      "fg3Pct": 0.3496,
+      "blkPerFGA": 0.0246,
+      "foulsPer100": 1.71,
+      "tovPer100": 2.58
+    }
+  ],
+  "same_type_length_speed_1v1": [
+    {
+      "bucket": "Defender Taller/Longer & NOT Slower",
+      "pairSeasons": 51042,
+      "partialPoss": 575915.0,
+      "fga": 93667,
+      "ptsPer100Poss": 19.85,
+      "pts100VsOffBase": -2.98,
+      "efgPct": 0.5456,
+      "efgVsOffBase": 0.0033,
+      "fg3Pct": 0.3545,
+      "blkPerFGA": 0.0298,
+      "foulsPer100": 1.28,
+      "tovPer100": 2.23
+    },
+    {
+      "bucket": "Defender Taller/Longer BUT Slower",
+      "pairSeasons": 47588,
+      "partialPoss": 487557.0,
+      "fga": 97739,
+      "ptsPer100Poss": 25.35,
+      "pts100VsOffBase": 1.4,
+      "efgPct": 0.5512,
+      "efgVsOffBase": 0.0107,
+      "fg3Pct": 0.3625,
+      "blkPerFGA": 0.0284,
+      "foulsPer100": 1.92,
+      "tovPer100": 2.79
+    },
+    {
+      "bucket": "Defender Undersized / Short Wingspan",
+      "pairSeasons": 95602,
+      "partialPoss": 983343.0,
+      "fga": 200164,
+      "ptsPer100Poss": 24.0,
+      "pts100VsOffBase": -0.64,
+      "efgPct": 0.5242,
+      "efgVsOffBase": -0.01,
+      "fg3Pct": 0.3587,
+      "blkPerFGA": 0.0395,
+      "foulsPer100": 1.56,
+      "tovPer100": 2.73
+    },
+    {
+      "bucket": "Same Size (\u00b11.5\")",
+      "pairSeasons": 78872,
+      "partialPoss": 1009761.0,
+      "fga": 176888,
+      "ptsPer100Poss": 21.15,
+      "pts100VsOffBase": -3.09,
+      "efgPct": 0.5355,
+      "efgVsOffBase": -0.0028,
+      "fg3Pct": 0.3564,
+      "blkPerFGA": 0.0346,
+      "foulsPer100": 1.45,
+      "tovPer100": 2.43
+    }
+  ],
+  "defenders_vulnerable_to_taller": [
+    {
+      "playerName": "Nikola Joki\u0107",
+      "teamTricode": "DEN",
+      "heightFmt": "6'11\"",
+      "wingspanInches": NaN,
+      "avgSpeed": 3.86,
+      "vsTallerFGA": 611.0,
+      "vsTallerEfgDelta": 0.1217,
+      "vsTallerPts100Delta": 12.4463
+    },
+    {
+      "playerName": "Daniel Gafford",
+      "teamTricode": "DAL",
+      "heightFmt": "6'10\"",
+      "wingspanInches": 86.5,
+      "avgSpeed": 4.37,
+      "vsTallerFGA": 361.0,
+      "vsTallerEfgDelta": 0.1214,
+      "vsTallerPts100Delta": -12.695
+    },
+    {
+      "playerName": "Giannis Antetokounmpo",
+      "teamTricode": "MIA",
+      "heightFmt": "6'11\"",
+      "wingspanInches": NaN,
+      "avgSpeed": 4.09,
+      "vsTallerFGA": 131.0,
+      "vsTallerEfgDelta": 0.1064,
+      "vsTallerPts100Delta": 53.5163
+    },
+    {
+      "playerName": "Baylor Scheierman",
+      "teamTricode": "BOS",
+      "heightFmt": "6'6\"",
+      "wingspanInches": 80.25,
+      "avgSpeed": 4.44,
+      "vsTallerFGA": 157.0,
+      "vsTallerEfgDelta": 0.1008,
+      "vsTallerPts100Delta": -5.2156
+    },
+    {
+      "playerName": "Luke Kennard",
+      "teamTricode": "PHX",
+      "heightFmt": "6'5\"",
+      "wingspanInches": 77.25,
+      "avgSpeed": 4.43,
+      "vsTallerFGA": 548.0,
+      "vsTallerEfgDelta": 0.0951,
+      "vsTallerPts100Delta": 1.4555
+    },
+    {
+      "playerName": "Jalen Duren",
+      "teamTricode": "DET",
+      "heightFmt": "6'10\"",
+      "wingspanInches": NaN,
+      "avgSpeed": 4.53,
+      "vsTallerFGA": 429.0,
+      "vsTallerEfgDelta": 0.0877,
+      "vsTallerPts100Delta": -9.3542
+    },
+    {
+      "playerName": "Jarrett Allen",
+      "teamTricode": "CLE",
+      "heightFmt": "6'9\"",
+      "wingspanInches": 89.25,
+      "avgSpeed": 4.2,
+      "vsTallerFGA": 824.0,
+      "vsTallerEfgDelta": 0.0839,
+      "vsTallerPts100Delta": -9.0578
+    },
+    {
+      "playerName": "Gary Payton II",
+      "teamTricode": "GSW",
+      "heightFmt": "6'2\"",
+      "wingspanInches": 80.0,
+      "avgSpeed": 4.93,
+      "vsTallerFGA": 762.0,
+      "vsTallerEfgDelta": 0.0747,
+      "vsTallerPts100Delta": -3.004
+    },
+    {
+      "playerName": "Sam Hauser",
+      "teamTricode": "BOS",
+      "heightFmt": "6'7\"",
+      "wingspanInches": 81.25,
+      "avgSpeed": 4.73,
+      "vsTallerFGA": 430.0,
+      "vsTallerEfgDelta": 0.0706,
+      "vsTallerPts100Delta": 4.2292
+    },
+    {
+      "playerName": "Cam Spencer",
+      "teamTricode": "MEM",
+      "heightFmt": "6'3\"",
+      "wingspanInches": 77.0,
+      "avgSpeed": 4.49,
+      "vsTallerFGA": 462.0,
+      "vsTallerEfgDelta": 0.0703,
+      "vsTallerPts100Delta": 1.951
+    },
+    {
+      "playerName": "Rui Hachimura",
+      "teamTricode": "DEN",
+      "heightFmt": "6'8\"",
+      "wingspanInches": NaN,
+      "avgSpeed": 4.35,
+      "vsTallerFGA": 502.0,
+      "vsTallerEfgDelta": 0.0697,
+      "vsTallerPts100Delta": -0.2044
+    },
+    {
+      "playerName": "Kevin Durant",
+      "teamTricode": "HOU",
+      "heightFmt": "6'11\"",
+      "wingspanInches": 88.75,
+      "avgSpeed": 3.76,
+      "vsTallerFGA": 174.0,
+      "vsTallerEfgDelta": 0.0643,
+      "vsTallerPts100Delta": 41.7082
+    }
+  ],
+  "perimeter_defenders_vulnerable_to_taller": [
+    {
+      "playerName": "Luke Kennard",
+      "teamTricode": "PHX",
+      "heightFmt": "6'5\"",
+      "wingspanInches": 77.25,
+      "avgSpeed": 4.43,
+      "vsTallerFGA": 548.0,
+      "vsTallerEfgDelta": 0.0951,
+      "vsTallerPts100Delta": 1.4555
+    },
+    {
+      "playerName": "Gary Payton II",
+      "teamTricode": "GSW",
+      "heightFmt": "6'2\"",
+      "wingspanInches": 80.0,
+      "avgSpeed": 4.93,
+      "vsTallerFGA": 762.0,
+      "vsTallerEfgDelta": 0.0747,
+      "vsTallerPts100Delta": -3.004
+    },
+    {
+      "playerName": "Sam Hauser",
+      "teamTricode": "BOS",
+      "heightFmt": "6'7\"",
+      "wingspanInches": 81.25,
+      "avgSpeed": 4.73,
+      "vsTallerFGA": 430.0,
+      "vsTallerEfgDelta": 0.0706,
+      "vsTallerPts100Delta": 4.2292
+    },
+    {
+      "playerName": "Cam Spencer",
+      "teamTricode": "MEM",
+      "heightFmt": "6'3\"",
+      "wingspanInches": 77.0,
+      "avgSpeed": 4.49,
+      "vsTallerFGA": 462.0,
+      "vsTallerEfgDelta": 0.0703,
+      "vsTallerPts100Delta": 1.951
+    },
+    {
+      "playerName": "Bojan Bogdanovic",
+      "teamTricode": "NYK",
+      "heightFmt": "6'7\"",
+      "wingspanInches": NaN,
+      "avgSpeed": 4.13,
+      "vsTallerFGA": 235.0,
+      "vsTallerEfgDelta": 0.064,
+      "vsTallerPts100Delta": 27.1727
+    },
+    {
+      "playerName": "Zach LaVine",
+      "teamTricode": "SAC",
+      "heightFmt": "6'5\"",
+      "wingspanInches": 80.25,
+      "avgSpeed": 4.44,
+      "vsTallerFGA": 1166.0,
+      "vsTallerEfgDelta": 0.0639,
+      "vsTallerPts100Delta": 19.7373
+    },
+    {
+      "playerName": "Isaiah Joe",
+      "teamTricode": "DET",
+      "heightFmt": "6'4\"",
+      "wingspanInches": 79.5,
+      "avgSpeed": 4.8,
+      "vsTallerFGA": 1155.0,
+      "vsTallerEfgDelta": 0.0628,
+      "vsTallerPts100Delta": 2.0951
+    },
+    {
+      "playerName": "Julian Champagnie",
+      "teamTricode": "SAS",
+      "heightFmt": "6'7\"",
+      "wingspanInches": 82.0,
+      "avgSpeed": 4.37,
+      "vsTallerFGA": 485.0,
+      "vsTallerEfgDelta": 0.0591,
+      "vsTallerPts100Delta": 1.5617
+    },
+    {
+      "playerName": "Sam Merrill",
+      "teamTricode": "CLE",
+      "heightFmt": "6'4\"",
+      "wingspanInches": NaN,
+      "avgSpeed": 4.66,
+      "vsTallerFGA": 721.0,
+      "vsTallerEfgDelta": 0.0556,
+      "vsTallerPts100Delta": 0.255
+    },
+    {
+      "playerName": "Keon Ellis",
+      "teamTricode": "BKN",
+      "heightFmt": "6'4\"",
+      "wingspanInches": 80.5,
+      "avgSpeed": 4.58,
+      "vsTallerFGA": 547.0,
+      "vsTallerEfgDelta": 0.0552,
+      "vsTallerPts100Delta": -4.8546
+    },
+    {
+      "playerName": "Guerschon Yabusele",
+      "teamTricode": "CHI",
+      "heightFmt": "6'7\"",
+      "wingspanInches": NaN,
+      "avgSpeed": 4.38,
+      "vsTallerFGA": 372.0,
+      "vsTallerEfgDelta": 0.0529,
+      "vsTallerPts100Delta": -7.9173
+    },
+    {
+      "playerName": "Alex Caruso",
+      "teamTricode": "OKC",
+      "heightFmt": "6'5\"",
+      "wingspanInches": NaN,
+      "avgSpeed": 4.51,
+      "vsTallerFGA": 712.0,
+      "vsTallerEfgDelta": 0.051,
+      "vsTallerPts100Delta": -3.8974
+    },
+    {
+      "playerName": "Malik Beasley",
+      "teamTricode": "DET",
+      "heightFmt": "6'4\"",
+      "wingspanInches": 79.0,
+      "avgSpeed": 4.17,
+      "vsTallerFGA": 944.0,
+      "vsTallerEfgDelta": 0.049,
+      "vsTallerPts100Delta": 7.4991
+    },
+    {
+      "playerName": "AJ Green",
+      "teamTricode": "MIL",
+      "heightFmt": "6'4\"",
+      "wingspanInches": NaN,
+      "avgSpeed": 4.69,
+      "vsTallerFGA": 699.0,
+      "vsTallerEfgDelta": 0.0489,
+      "vsTallerPts100Delta": -2.7067
+    },
+    {
+      "playerName": "Harrison Barnes",
+      "teamTricode": "SAS",
+      "heightFmt": "6'7\"",
+      "wingspanInches": 83.25,
+      "avgSpeed": 4.44,
+      "vsTallerFGA": 549.0,
+      "vsTallerEfgDelta": 0.0472,
+      "vsTallerPts100Delta": -3.3655
+    }
+  ],
+  "length_lockdown_defenders": [
+    {
+      "playerName": "Rayan Rupert",
+      "teamTricode": "PHI",
+      "heightFmt": "6'7\"",
+      "wingspanInches": 86.0,
+      "avgSpeed": 4.71,
+      "defFGA": 586,
+      "defEfgVsOffBase": -0.1,
+      "defPts100VsOffBase": -9.587,
+      "defBlkPerFGA": 0.0717
+    },
+    {
+      "playerName": "Cody Martin",
+      "teamTricode": "IND",
+      "heightFmt": "6'6\"",
+      "wingspanInches": 82.25,
+      "avgSpeed": 4.69,
+      "defFGA": 568,
+      "defEfgVsOffBase": -0.092,
+      "defPts100VsOffBase": -8.4108,
+      "defBlkPerFGA": 0.0405
+    },
+    {
+      "playerName": "Cody Williams",
+      "teamTricode": "MIN",
+      "heightFmt": "6'7\"",
+      "wingspanInches": 85.0,
+      "avgSpeed": 4.76,
+      "defFGA": 781,
+      "defEfgVsOffBase": -0.085,
+      "defPts100VsOffBase": -8.3772,
+      "defBlkPerFGA": 0.0474
+    },
+    {
+      "playerName": "Orlando Robinson",
+      "teamTricode": "ORL",
+      "heightFmt": "6'10\"",
+      "wingspanInches": 88.0,
+      "avgSpeed": 4.6,
+      "defFGA": 378,
+      "defEfgVsOffBase": -0.0785,
+      "defPts100VsOffBase": -10.3309,
+      "defBlkPerFGA": 0.0556
+    },
+    {
+      "playerName": "Jonathan Mogbo",
+      "teamTricode": "SAC",
+      "heightFmt": "6'7\"",
+      "wingspanInches": 86.0,
+      "avgSpeed": 4.45,
+      "defFGA": 406,
+      "defEfgVsOffBase": -0.0771,
+      "defPts100VsOffBase": -11.9834,
+      "defBlkPerFGA": 0.064
+    },
+    {
+      "playerName": "Dalano Banton",
+      "teamTricode": "BOS",
+      "heightFmt": "6'8\"",
+      "wingspanInches": NaN,
+      "avgSpeed": 4.29,
+      "defFGA": 1028,
+      "defEfgVsOffBase": -0.0765,
+      "defPts100VsOffBase": 2.3972,
+      "defBlkPerFGA": 0.0428
+    },
+    {
+      "playerName": "Keon Johnson",
+      "teamTricode": "BKN",
+      "heightFmt": "6'5\"",
+      "wingspanInches": 79.25,
+      "avgSpeed": 4.54,
+      "defFGA": 835,
+      "defEfgVsOffBase": -0.0722,
+      "defPts100VsOffBase": -0.139,
+      "defBlkPerFGA": 0.0599
+    },
+    {
+      "playerName": "Jordan Hawkins",
+      "teamTricode": "CHI",
+      "heightFmt": "6'4\"",
+      "wingspanInches": 78.75,
+      "avgSpeed": 4.71,
+      "defFGA": 1229,
+      "defEfgVsOffBase": -0.0714,
+      "defPts100VsOffBase": -1.9232,
+      "defBlkPerFGA": 0.0317
+    },
+    {
+      "playerName": "Ricky Council IV",
+      "teamTricode": "PHI",
+      "heightFmt": "6'6\"",
+      "wingspanInches": 81.0,
+      "avgSpeed": 4.53,
+      "defFGA": 597,
+      "defEfgVsOffBase": -0.0703,
+      "defPts100VsOffBase": 0.3665,
+      "defBlkPerFGA": 0.0369
+    },
+    {
+      "playerName": "Cam Reddish",
+      "teamTricode": "LAL",
+      "heightFmt": "6'7\"",
+      "wingspanInches": 84.5,
+      "avgSpeed": 4.3,
+      "defFGA": 325,
+      "defEfgVsOffBase": -0.0687,
+      "defPts100VsOffBase": -11.3508,
+      "defBlkPerFGA": 0.0277
+    },
+    {
+      "playerName": "Bilal Coulibaly",
+      "teamTricode": "WAS",
+      "heightFmt": "6'7\"",
+      "wingspanInches": NaN,
+      "avgSpeed": 4.5,
+      "defFGA": 1710,
+      "defEfgVsOffBase": -0.0668,
+      "defPts100VsOffBase": -5.3169,
+      "defBlkPerFGA": 0.0468
+    },
+    {
+      "playerName": "Isaiah Collier",
+      "teamTricode": "UTA",
+      "heightFmt": "6'4\"",
+      "wingspanInches": 76.75,
+      "avgSpeed": 4.48,
+      "defFGA": 1091,
+      "defEfgVsOffBase": -0.0667,
+      "defPts100VsOffBase": -3.7745,
+      "defBlkPerFGA": 0.0724
+    },
+    {
+      "playerName": "Kris Murray",
+      "teamTricode": "MEM",
+      "heightFmt": "6'8\"",
+      "wingspanInches": 83.75,
+      "avgSpeed": 4.61,
+      "defFGA": 913,
+      "defEfgVsOffBase": -0.0665,
+      "defPts100VsOffBase": -10.1419,
+      "defBlkPerFGA": 0.0537
+    },
+    {
+      "playerName": "Jett Howard",
+      "teamTricode": "DAL",
+      "heightFmt": "6'8\"",
+      "wingspanInches": NaN,
+      "avgSpeed": 3.97,
+      "defFGA": 495,
+      "defEfgVsOffBase": -0.0643,
+      "defPts100VsOffBase": -4.2738,
+      "defBlkPerFGA": 0.0323
+    },
+    {
+      "playerName": "Spencer Dinwiddie",
+      "teamTricode": "DAL",
+      "heightFmt": "6'5\"",
+      "wingspanInches": 80.25,
+      "avgSpeed": 3.96,
+      "defFGA": 1381,
+      "defEfgVsOffBase": -0.0641,
+      "defPts100VsOffBase": -3.327,
+      "defBlkPerFGA": 0.0181
+    }
+  ],
+  "offenders_hunting_shorter_defs": [
+    {
+      "playerName": "Ty Jerome",
+      "teamTricode": "MEM",
+      "heightFmt": "6'5\"",
+      "wingspanInches": 76.0,
+      "efgVsShortDef": 0.6407,
+      "efgVsTallDef": 0.52,
+      "sizeMismatchEfgBoost": 0.1207,
+      "sizeMismatchPts100Boost": 1.9104
+    },
+    {
+      "playerName": "Jordan Walsh",
+      "teamTricode": "BOS",
+      "heightFmt": "6'6\"",
+      "wingspanInches": 85.75,
+      "efgVsShortDef": 0.5427,
+      "efgVsTallDef": 0.4605,
+      "sizeMismatchEfgBoost": 0.0822,
+      "sizeMismatchPts100Boost": 8.9194
+    },
+    {
+      "playerName": "Doug McDermott",
+      "teamTricode": "SAC",
+      "heightFmt": "6'7\"",
+      "wingspanInches": 81.25,
+      "efgVsShortDef": 0.6006,
+      "efgVsTallDef": 0.5229,
+      "sizeMismatchEfgBoost": 0.0777,
+      "sizeMismatchPts100Boost": -3.9797
+    },
+    {
+      "playerName": "Brandin Podziemski",
+      "teamTricode": "GSW",
+      "heightFmt": "6'4\"",
+      "wingspanInches": 77.5,
+      "efgVsShortDef": 0.6209,
+      "efgVsTallDef": 0.5505,
+      "sizeMismatchEfgBoost": 0.0704,
+      "sizeMismatchPts100Boost": -3.8628
+    },
+    {
+      "playerName": "Jaime Jaquez Jr.",
+      "teamTricode": "MIL",
+      "heightFmt": "6'7\"",
+      "wingspanInches": 81.5,
+      "efgVsShortDef": 0.5644,
+      "efgVsTallDef": 0.5,
+      "sizeMismatchEfgBoost": 0.0644,
+      "sizeMismatchPts100Boost": 7.4227
+    },
+    {
+      "playerName": "Rayan Rupert",
+      "teamTricode": "PHI",
+      "heightFmt": "6'7\"",
+      "wingspanInches": 86.0,
+      "efgVsShortDef": 0.5572,
+      "efgVsTallDef": 0.514,
+      "sizeMismatchEfgBoost": 0.0432,
+      "sizeMismatchPts100Boost": 0.845
+    },
+    {
+      "playerName": "Shaedon Sharpe",
+      "teamTricode": "POR",
+      "heightFmt": "6'5\"",
+      "wingspanInches": 83.5,
+      "efgVsShortDef": 0.6024,
+      "efgVsTallDef": 0.5619,
+      "sizeMismatchEfgBoost": 0.0405,
+      "sizeMismatchPts100Boost": 2.7316
+    },
+    {
+      "playerName": "Luguentz Dort",
+      "teamTricode": "ATL",
+      "heightFmt": "6'4\"",
+      "wingspanInches": 80.5,
+      "efgVsShortDef": 0.5469,
+      "efgVsTallDef": 0.5118,
+      "sizeMismatchEfgBoost": 0.035,
+      "sizeMismatchPts100Boost": -0.1567
+    },
+    {
+      "playerName": "Evan Mobley",
+      "teamTricode": "CLE",
+      "heightFmt": "6'11\"",
+      "wingspanInches": NaN,
+      "efgVsShortDef": 0.4969,
+      "efgVsTallDef": 0.463,
+      "sizeMismatchEfgBoost": 0.0339,
+      "sizeMismatchPts100Boost": 14.8723
+    },
+    {
+      "playerName": "Jeff Green",
+      "teamTricode": "HOU",
+      "heightFmt": "6'8\"",
+      "wingspanInches": 85.25,
+      "efgVsShortDef": 0.5106,
+      "efgVsTallDef": 0.4793,
+      "sizeMismatchEfgBoost": 0.0313,
+      "sizeMismatchPts100Boost": 12.0301
+    },
+    {
+      "playerName": "Jamison Battle",
+      "teamTricode": "TOR",
+      "heightFmt": "6'7\"",
+      "wingspanInches": NaN,
+      "efgVsShortDef": 0.5061,
+      "efgVsTallDef": 0.4766,
+      "sizeMismatchEfgBoost": 0.0295,
+      "sizeMismatchPts100Boost": -2.7485
+    },
+    {
+      "playerName": "Kevin Love",
+      "teamTricode": "UTA",
+      "heightFmt": "6'10\"",
+      "wingspanInches": 83.25,
+      "efgVsShortDef": 0.5461,
+      "efgVsTallDef": 0.5221,
+      "sizeMismatchEfgBoost": 0.024,
+      "sizeMismatchPts100Boost": 15.8931
+    },
+    {
+      "playerName": "Brice Sensabaugh",
+      "teamTricode": "UTA",
+      "heightFmt": "6'6\"",
+      "wingspanInches": NaN,
+      "efgVsShortDef": 0.587,
+      "efgVsTallDef": 0.5657,
+      "sizeMismatchEfgBoost": 0.0214,
+      "sizeMismatchPts100Boost": 1.3256
+    },
+    {
+      "playerName": "Jalen Williams",
+      "teamTricode": "OKC",
+      "heightFmt": "6'5\"",
+      "wingspanInches": 86.25,
+      "efgVsShortDef": 0.5208,
+      "efgVsTallDef": 0.4995,
+      "sizeMismatchEfgBoost": 0.0213,
+      "sizeMismatchPts100Boost": 3.3231
+    },
+    {
+      "playerName": "Sam Hauser",
+      "teamTricode": "BOS",
+      "heightFmt": "6'7\"",
+      "wingspanInches": 81.25,
+      "efgVsShortDef": 0.5506,
+      "efgVsTallDef": 0.5316,
+      "sizeMismatchEfgBoost": 0.019,
+      "sizeMismatchPts100Boost": -4.0959
+    }
+  ]
+}

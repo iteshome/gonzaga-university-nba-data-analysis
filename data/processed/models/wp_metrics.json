@@ -1,0 +1,38 @@
+{
+  "cv_logreg": {
+    "n_poss": 82344,
+    "log_loss": 0.1976,
+    "brier": 0.0629,
+    "roc_auc": 0.9758
+  },
+  "cv_spline_gam": {
+    "n_poss": 82344,
+    "log_loss": 0.1968,
+    "brier": 0.0628,
+    "roc_auc": 0.9758
+  },
+  "holdout_2025_26_po_logreg": {
+    "n_poss": 1210,
+    "log_loss": 0.1563,
+    "brier": 0.0471,
+    "roc_auc": 0.9851
+  },
+  "holdout_2025_26_po_spline_gam": {
+    "n_poss": 1210,
+    "log_loss": 0.1582,
+    "brier": 0.0477,
+    "roc_auc": 0.9849
+  },
+  "holdout_2026_27_live_logreg": {
+    "n_poss": 1293,
+    "log_loss": 0.2587,
+    "brier": 0.0806,
+    "roc_auc": 0.9593
+  },
+  "holdout_2026_27_live_spline_gam": {
+    "n_poss": 1293,
+    "log_loss": 0.2595,
+    "brier": 0.081,
+    "roc_auc": 0.9594
+  }
+}

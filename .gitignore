@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+data/raw/
+data/processed/stints.parquet
+data/processed/player_stints.parquet
+data/processed/player_fatigue_events.parquet
+.DS_Store
+Thumbs.db
