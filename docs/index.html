@@ -83,23 +83,24 @@
   <div class="wrap">
     <header>
       <span class="badge">GONZAGA UNIVERSITY • 2027 USC SPORTS ANALYTICS COMPETITION</span>
-      <h1>Gonzaga University — NBA Data Analysis &amp; Live Co-Pilot</h1>
+      <h1>Gonzaga University — NBA Tactical &amp; GM Workbench</h1>
       <p class="sub">
-        Real-time bench decision engine built over <strong>3,976 NBA games (2023–26 + Dec 2026)</strong>,
-        <strong>113,487 5v5 stints</strong>, and <strong>3.71M 1v1 matchup possessions</strong>—combining live active-roster
-        substitution recommendations, an empirical Hydration Sponsor stamina model, 1v1 length-vs-speed scouting,
-        and a last-5-minute Win Probability &amp; pace simulator.
+        Dual-audience <strong>Coach (iPad Sideline)</strong> and <strong>GM (Front Office War Room)</strong> platform built over
+        <strong>3,976 NBA games (2023–26 + Dec 2026)</strong>, <strong>113,487 5v5 stints</strong>, and
+        <strong>3.71M 1v1 matchup possessions</strong>—pairing live active-roster substitution guardrails, Banister Hydration Sponsor
+        timeout triggers, 1v1 length-vs-speed scouting, last-5:00 Intentional Foul / Foul-Up-3 math, and playoff roster stress testing
+        in a fast <strong>FastAPI + React/TypeScript</strong> web app.
       </p>
       <div class="cta-row">
-        <a id="liveAppLink" class="btn btn-primary" href="https://blank-app-g2vl479whbu.streamlit.app/" target="_blank" rel="noopener">
-          🚀 Launch Live Interactive App (Streamlit Cloud)
+        <a class="btn btn-primary" href="https://github.com/iteshome/gonzaga-university-nba-data-analysis" target="_blank" rel="noopener">📦 View GitHub Repository &amp; Launch Guide</a>
+        <a id="liveAppLink" class="btn" href="https://blank-app-g2vl479whbu.streamlit.app/" target="_blank" rel="noopener">
+          Legacy Streamlit Prototype
         </a>
-        <a class="btn" href="https://github.com/iteshome/gonzaga-university-nba-data-analysis" target="_blank" rel="noopener">📦 View GitHub Repository</a>
       </div>
       <div class="note">
-        <strong>Live Architecture:</strong> This GitHub Pages portal links directly to the live Python application hosted on
-        <strong>Streamlit Community Cloud</strong> (<code>https://blank-app-g2vl479whbu.streamlit.app/</code>), where live NBA feeds
-        (<code>nba_api.live</code> ScoreBoard, active-roster BoxScore, and PlayByPlay) and calibrated <code>scikit-learn</code> models run server-side.
+        <strong>iPad Sideline &amp; GM Architecture:</strong> Built with a <strong>React 18 + TypeScript + Tailwind v4 + Apache ECharts</strong>
+        sideline UI backed by a single-process <strong>FastAPI</strong> server (<code>uvicorn api.main:app --host 0.0.0.0 --port 8000</code>)
+        running live <code>nba_api.live</code> ScoreBoard/BoxScore/PlayByPlay + offline V3 fallback and calibrated <code>scikit-learn</code> models.
       </div>
     </header>
 
@@ -151,8 +152,8 @@
       </tbody>
     </table>
 
-    <h2>2. Run Locally</h2>
-    <p><code>uv run streamlit run app.py</code> &nbsp;|&nbsp; Tests: <code>uv run python -m unittest discover -s tests -v</code></p>
+    <h2>2. Run Locally (iPad / LAN Ready)</h2>
+    <p><code>.\run_workbench.ps1</code> &nbsp;|&nbsp; <code>uvicorn api.main:app --host 0.0.0.0 --port 8000</code> &nbsp;|&nbsp; Tests: <code>python -m unittest discover -s tests -v</code> &amp; <code>pytest tests_api/ -v</code></p>
   </div>
 </body>
 </html>

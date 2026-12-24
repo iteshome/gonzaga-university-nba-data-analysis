@@ -8,3 +8,5 @@ data/processed/player_stints.parquet
 data/processed/player_fatigue_events.parquet
 .DS_Store
 Thumbs.db
+frontend/node_modules/
+frontend/.vite/
