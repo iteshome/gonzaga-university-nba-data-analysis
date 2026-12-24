@@ -9,6 +9,11 @@ import numpy as np
 import pandas as pd
 
 from src.fatigue_gatorade import compute_gatorade_score
+from src.lineup_guardrails import (
+    evaluate_lineup_guardrails,
+    is_perimeter_shooter,
+    is_rim_protector,
+)
 from src.player_profiles import PROCESSED_DIR, STYLE_COLS
 
 
@@ -40,6 +45,8 @@ class SubstitutionWeights:
     foul_protect_weight: float = 2.60     # Foul-trouble protection / risk penalty
     same_pos_weight: float = 0.50         # Archetype continuity guard
     gatorade_sensitivity: float = 1.00    # Banister stamina drain multiplier
+    rim_guardrail_penalty: float = 2.50   # Penalty when swap leaves 0 rim protectors
+    spacing_guardrail_penalty: float = 1.25  # Penalty per shooter below 3 perimeter shooters
 
 
 class SubstitutionAdvisor:
@@ -261,6 +268,10 @@ class SubstitutionAdvisor:
         opp_avg_gat = float(opp_on["gatoradeScore"].mean()) if not opp_on.empty else 80.0
         opp_min_gat = float(opp_on["gatoradeScore"].min()) if not opp_on.empty else 80.0
         own_avg_gat = float(own_on["gatoradeScore"].mean()) if not own_on.empty else 80.0
+        own_rim_on = sum(1 for _, r in own_on.iterrows() if is_rim_protector(r))
+        own_shooters_on = sum(1 for _, r in own_on.iterrows() if is_perimeter_shooter(r))
+        opp_rim_on = sum(1 for _, r in opp_on.iterrows() if is_rim_protector(r))
+        opp_shooters_on = sum(1 for _, r in opp_on.iterrows() if is_perimeter_shooter(r))
 
         opp_stars_off = roster_opp[(~roster_opp["playerId"].isin(opp_on_ids)) & (roster_opp["isStar"])]["playerName"].tolist()
         is_star_resting_window = (opp_stars_on == 0) or (len(opp_stars_off) >= 1 and opp_avg_net < 1.5)
@@ -350,8 +361,20 @@ class SubstitutionAdvisor:
                 if foul_in >= foul_limit:
                     foul_adj -= w.foul_protect_weight * 1.25
 
-                # Total estimated Net Rating Swing per 100 poss
-                est_net_swing = (
+                # 4. Lineup balance guardrails on resulting 5-man unit [out -> in]
+                out_id = int(bout_p["playerId"])
+                after_df = pd.concat(
+                    [own_on[own_on["playerId"] != out_id], pd.DataFrame([bin_p])],
+                    ignore_index=True,
+                )
+                guard = evaluate_lineup_guardrails(
+                    after_df,
+                    rim_penalty=w.rim_guardrail_penalty,
+                    spacing_penalty_per_shortfall=w.spacing_guardrail_penalty,
+                )
+
+                # Total estimated Net Rating Swing per 100 poss (after guardrail penalties)
+                raw_net_swing = (
                     w.talent_weight * talent_diff
                     + star_attack_bonus
                     + fatigue_total
@@ -359,6 +382,7 @@ class SubstitutionAdvisor:
                     + same_pos_bonus
                     + foul_adj
                 )
+                est_net_swing = raw_net_swing - guard["guardrailPenalty"]
 
                 reasons = []
                 if foul_out >= foul_limit:
@@ -375,6 +399,8 @@ class SubstitutionAdvisor:
                     reasons.append(best_target_note)
                 if talent_diff >= 2.5:
                     reasons.append(f"{talent_diff:+.1f} season NetRtg")
+                if guard["guardrailNote"]:
+                    reasons.append(f"Guardrail: {guard['guardrailNote']}")
 
                 swap_rows.append(
                     {
@@ -385,13 +411,18 @@ class SubstitutionAdvisor:
                         "subInHeight": format_height(bin_p["heightInches"]),
                         "subInWingspan": round(float(bin_p["wingspanInches"]), 1) if pd.notna(bin_p["wingspanInches"]) else np.nan,
                         "subInSpeed": round(float(bin_p["avgSpeed"]), 2) if pd.notna(bin_p["avgSpeed"]) else np.nan,
-                        "subOutId": int(bout_p["playerId"]),
+                        "subOutId": out_id,
                         "subOut": bout_p["playerName"],
                         "subOutGatorade": round(float(bout_p["gatoradeScore"]), 1),
                         "talentDiff": round(talent_diff, 1),
                         "gatoradeDiff": round(gat_diff, 1),
                         "matchupBonus": round(matchup_pts, 2),
                         "starAttackBonus": round(star_attack_bonus, 2),
+                        "rawNetSwing100": round(raw_net_swing, 2),
+                        "rimProtectorsAfter": guard["rimProtectorsAfter"],
+                        "shootersAfter": guard["shootersAfter"],
+                        "guardrailPenalty": guard["guardrailPenalty"],
+                        "guardrailFlags": guard["guardrailFlags"],
                         "estNetSwing100": round(est_net_swing, 2),
                         "targetOpp": best_target_name,
                         "rationale": " | ".join(reasons) if reasons else "Balanced rotation refresh",
@@ -419,6 +450,10 @@ class SubstitutionAdvisor:
                 "ownAvgGatorade": round(own_avg_gat, 1),
                 "oppAvgGatorade": round(opp_avg_gat, 1),
                 "oppMinGatorade": round(opp_min_gat, 1),
+                "ownRimProtectorsOn": int(own_rim_on),
+                "ownShootersOn": int(own_shooters_on),
+                "oppRimProtectorsOn": int(opp_rim_on),
+                "oppShootersOn": int(opp_shooters_on),
             },
             "ownOnCourt": own_on[
                 ["playerId", "playerName", "archetype", "isStar", "gatoradeScore", "contMin", "cumMin", "fouls", "heightInches", "wingspanInches", "avgSpeed", "netRating"]

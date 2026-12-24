@@ -1,0 +1,348 @@
+{
+  "build_summary": {
+    "ft_archive_stats": {
+      "n_archive_games": 3916,
+      "n_total_fts": 174793,
+      "n_unique_shooters": 762,
+      "overall_ft_pct": 0.7817,
+      "n_clutch_fts": 12166,
+      "raw_clutch_ft_pct": 0.7838,
+      "n_late_60s_fts": 6806,
+      "raw_late_60s_ft_pct": 0.782,
+      "within_player_clutch_resid": -0.01433,
+      "within_player_non_clutch_resid": 0.00112,
+      "empirical_clutch_pressure_delta": -0.01545,
+      "empirical_fatigue_32plus_vs_mid_delta": -0.00414
+    },
+    "eb_shrinkage_calibration": {
+      "n_validation_players": 130,
+      "raw_clutch_weighted_mse": 0.01604,
+      "chosen_k": 65.0,
+      "candidates": [
+        {
+          "k": 15,
+          "weighted_mse": 0.009157,
+          "weighted_mae": 0.07223,
+          "mse_reduction_vs_raw": 0.4291
+        },
+        {
+          "k": 30,
+          "weighted_mse": 0.008551,
+          "weighted_mae": 0.06931,
+          "mse_reduction_vs_raw": 0.4669
+        },
+        {
+          "k": 45,
+          "weighted_mse": 0.008299,
+          "weighted_mae": 0.06812,
+          "mse_reduction_vs_raw": 0.4826
+        },
+        {
+          "k": 65,
+          "weighted_mse": 0.008131,
+          "weighted_mae": 0.06717,
+          "mse_reduction_vs_raw": 0.4931
+        },
+        {
+          "k": 80,
+          "weighted_mse": 0.008059,
+          "weighted_mae": 0.06678,
+          "mse_reduction_vs_raw": 0.4976
+        },
+        {
+          "k": 100,
+          "weighted_mse": 0.007998,
+          "weighted_mae": 0.06654,
+          "mse_reduction_vs_raw": 0.5014
+        }
+      ]
+    },
+    "archetype_ft_priors": {
+      "3&D / Perimeter Wing": 0.741,
+      "Combo / Connector Guard": 0.8062,
+      "Primary Ball-Handler": 0.8311,
+      "Rim-Protecting Big": 0.6826,
+      "Scoring / Slashing Wing": 0.7856,
+      "Stretch Big / Forward": 0.7663
+    },
+    "table_rows": 2224,
+    "unique_players": 868,
+    "seasons": [
+      "2023-24",
+      "2024-25",
+      "2025-26",
+      "2026-27"
+    ]
+  },
+  "parquet_size_bytes": 182011,
+  "trailing_foul_boundary_scenarios": [
+    {
+      "label": "Down 3, 20s left, bonus, 1 TO, avg 78% FT",
+      "recommendation": "INTENTIONAL_FOUL",
+      "wpFoul": 0.0212,
+      "wpDefend": 0.0061,
+      "wpDelta": 0.0151,
+      "breakevenClockSec": 31.3,
+      "breakevenOppFtPct": null
+    },
+    {
+      "label": "Down 3, 20s left, bonus, 1 TO, weak 62% FT target",
+      "recommendation": "INTENTIONAL_FOUL",
+      "wpFoul": 0.0301,
+      "wpDefend": 0.0061,
+      "wpDelta": 0.0239,
+      "breakevenClockSec": 47.4,
+      "breakevenOppFtPct": null
+    },
+    {
+      "label": "Down 3, 45s left, bonus, 1 TO, 78% FT",
+      "recommendation": "DEFEND_STRAIGHT_UP",
+      "wpFoul": 0.0689,
+      "wpDefend": 0.0842,
+      "wpDelta": -0.0154,
+      "breakevenClockSec": 31.3,
+      "breakevenOppFtPct": 0.631
+    },
+    {
+      "label": "Down 4, 28s left, bonus, 1 TO, 78% FT",
+      "recommendation": "INTENTIONAL_FOUL",
+      "wpFoul": 0.0149,
+      "wpDefend": 0.0098,
+      "wpDelta": 0.0051,
+      "breakevenClockSec": 37.4,
+      "breakevenOppFtPct": null
+    },
+    {
+      "label": "Down 4, 28s left, NOT in bonus, 0 TO, 82% FT",
+      "recommendation": "INTENTIONAL_FOUL",
+      "wpFoul": 0.0088,
+      "wpDefend": 0.0074,
+      "wpDelta": 0.0014,
+      "breakevenClockSec": 34.1,
+      "breakevenOppFtPct": 0.89
+    },
+    {
+      "label": "Down 2, 18s left, bonus, 1 TO, 80% FT",
+      "recommendation": "INTENTIONAL_FOUL",
+      "wpFoul": 0.0479,
+      "wpDefend": 0.0151,
+      "wpDelta": 0.0328,
+      "breakevenClockSec": 27.1,
+      "breakevenOppFtPct": null
+    }
+  ],
+  "foul_up_3_scenarios": [
+    {
+      "label": "Up 3, 6s left, 80% opp FT, 38% opp 3PT",
+      "recommendation": "FOUL_UP_3",
+      "wpFoulUp3": 0.939,
+      "wpDefendStraightUp": 0.8779,
+      "wpDelta": 0.0611,
+      "opponentOptimalFt2Choice": "Intentional Miss"
+    },
+    {
+      "label": "Up 3, 10s left, 80% opp FT, 36% opp 3PT",
+      "recommendation": "FOUL_UP_3",
+      "wpFoulUp3": 0.917,
+      "wpDefendStraightUp": 0.9048,
+      "wpDelta": 0.0122,
+      "opponentOptimalFt2Choice": "Make & Foul Back"
+    },
+    {
+      "label": "Up 3, 14s left, 82% opp FT, 35% opp 3PT",
+      "recommendation": "DEFEND_STRAIGHT_UP",
+      "wpFoulUp3": 0.9044,
+      "wpDefendStraightUp": 0.9228,
+      "wpDelta": -0.0184,
+      "opponentOptimalFt2Choice": "Make & Foul Back"
+    },
+    {
+      "label": "Up 3, 20s left, 82% opp FT, 35% opp 3PT",
+      "recommendation": "DEFEND_STRAIGHT_UP",
+      "wpFoulUp3": 0.8914,
+      "wpDefendStraightUp": 0.914,
+      "wpDelta": -0.0226,
+      "opponentOptimalFt2Choice": "Make & Foul Back"
+    },
+    {
+      "label": "Up 3, 1.5s left (desperation heave)",
+      "recommendation": "DEFEND_STRAIGHT_UP",
+      "wpFoulUp3": 0.9126,
+      "wpDefendStraightUp": 0.9187,
+      "wpDelta": -0.006,
+      "opponentOptimalFt2Choice": "Intentional Miss"
+    }
+  ],
+  "historical_up3_last_15s": {
+    "n_total": 392,
+    "n_intentional_foul": 111,
+    "leading_team_win_rate_when_fouling": 0.9099,
+    "n_defend_straight_up": 281,
+    "leading_team_win_rate_when_defending": 0.9395,
+    "empirical_3pt_foul_rate_up3": 0.0306
+  },
+  "sample_top_foul_targets_2025_26": [
+    {
+      "playerId": 1629011,
+      "playerName": "Mitchell Robinson",
+      "teamTricode": "NYK",
+      "archetype": "Rim-Protecting Big",
+      "shrunkClutchFtPct": 0.4264,
+      "rawClutchFtPct": 0.5,
+      "clutchFta": 24,
+      "targetabilityScore": 86.4
+    },
+    {
+      "playerId": 1642345,
+      "playerName": "Oso Ighodaro",
+      "teamTricode": "PHX",
+      "archetype": "Rim-Protecting Big",
+      "shrunkClutchFtPct": 0.4935,
+      "rawClutchFtPct": 0.5,
+      "clutchFta": 8,
+      "targetabilityScore": 83.4
+    },
+    {
+      "playerId": 1630619,
+      "playerName": "Moussa Ciss\u00e9",
+      "teamTricode": "DAL",
+      "archetype": "Rim-Protecting Big",
+      "shrunkClutchFtPct": 0.504,
+      "rawClutchFtPct": null,
+      "clutchFta": 0,
+      "targetabilityScore": 78.6
+    },
+    {
+      "playerId": 201599,
+      "playerName": "DeAndre Jordan",
+      "teamTricode": "NOP",
+      "archetype": "Rim-Protecting Big",
+      "shrunkClutchFtPct": 0.5025,
+      "rawClutchFtPct": 0.3333,
+      "clutchFta": 3,
+      "targetabilityScore": 78.2
+    },
+    {
+      "playerId": 1641709,
+      "playerName": "Ausar Thompson",
+      "teamTricode": "DET",
+      "archetype": "3&D / Perimeter Wing",
+      "shrunkClutchFtPct": 0.5545,
+      "rawClutchFtPct": 0.48,
+      "clutchFta": 25,
+      "targetabilityScore": 76.6
+    },
+    {
+      "playerId": 203500,
+      "playerName": "Steven Adams",
+      "teamTricode": "HOU",
+      "archetype": "Rim-Protecting Big",
+      "shrunkClutchFtPct": 0.5241,
+      "rawClutchFtPct": 0.25,
+      "clutchFta": 4,
+      "targetabilityScore": 74.8
+    },
+    {
+      "playerId": 1642346,
+      "playerName": "Ryan Dunn",
+      "teamTricode": "PHX",
+      "archetype": "Stretch Big / Forward",
+      "shrunkClutchFtPct": 0.5444,
+      "rawClutchFtPct": null,
+      "clutchFta": 0,
+      "targetabilityScore": 74.4
+    },
+    {
+      "playerId": 1642928,
+      "playerName": "Dylan Cardwell",
+      "teamTricode": "SAC",
+      "archetype": "Rim-Protecting Big",
+      "shrunkClutchFtPct": 0.5468,
+      "rawClutchFtPct": 0.5,
+      "clutchFta": 6,
+      "targetabilityScore": 70.0
+    }
+  ],
+  "sample_top_inbounders_2025_26": [
+    {
+      "playerId": 201939,
+      "playerName": "Stephen Curry",
+      "teamTricode": "GSW",
+      "archetype": "Primary Ball-Handler",
+      "shrunkClutchFtPct": 0.9205,
+      "rawClutchFtPct": 0.935,
+      "clutchFta": 123,
+      "inboundSafetyScore": 93.9
+    },
+    {
+      "playerId": 1642285,
+      "playerName": "Cam Spencer",
+      "teamTricode": "MEM",
+      "archetype": "Primary Ball-Handler",
+      "shrunkClutchFtPct": 0.908,
+      "rawClutchFtPct": 0.875,
+      "clutchFta": 8,
+      "inboundSafetyScore": 89.3
+    },
+    {
+      "playerId": 1629014,
+      "playerName": "Anfernee Simons",
+      "teamTricode": "CHI",
+      "archetype": "Combo / Connector Guard",
+      "shrunkClutchFtPct": 0.9062,
+      "rawClutchFtPct": 0.9661,
+      "clutchFta": 59,
+      "inboundSafetyScore": 85.9
+    },
+    {
+      "playerId": 1630217,
+      "playerName": "Desmond Bane",
+      "teamTricode": "ORL",
+      "archetype": "Primary Ball-Handler",
+      "shrunkClutchFtPct": 0.8853,
+      "rawClutchFtPct": 0.8974,
+      "clutchFta": 78,
+      "inboundSafetyScore": 84.0
+    },
+    {
+      "playerId": 1630178,
+      "playerName": "Tyrese Maxey",
+      "teamTricode": "PHI",
+      "archetype": "Primary Ball-Handler",
+      "shrunkClutchFtPct": 0.8674,
+      "rawClutchFtPct": 0.8671,
+      "clutchFta": 173,
+      "inboundSafetyScore": 83.2
+    },
+    {
+      "playerId": 1641706,
+      "playerName": "Brandon Miller",
+      "teamTricode": "CHA",
+      "archetype": "Primary Ball-Handler",
+      "shrunkClutchFtPct": 0.8772,
+      "rawClutchFtPct": 0.963,
+      "clutchFta": 27,
+      "inboundSafetyScore": 83.2
+    },
+    {
+      "playerId": 1630202,
+      "playerName": "Payton Pritchard",
+      "teamTricode": "BOS",
+      "archetype": "Primary Ball-Handler",
+      "shrunkClutchFtPct": 0.8785,
+      "rawClutchFtPct": 0.9286,
+      "clutchFta": 42,
+      "inboundSafetyScore": 82.9
+    },
+    {
+      "playerId": 1626164,
+      "playerName": "Devin Booker",
+      "teamTricode": "PHX",
+      "archetype": "Primary Ball-Handler",
+      "shrunkClutchFtPct": 0.8615,
+      "rawClutchFtPct": 0.8639,
+      "clutchFta": 147,
+      "inboundSafetyScore": 82.5
+    }
+  ]
+}

@@ -12,8 +12,21 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
+from src.clutch_foul_engine import (
+    evaluate_foul_up_3,
+    evaluate_trailing_foul_strategy,
+    load_clutch_ft_table,
+    rank_foul_targets_and_inbounders,
+)
+from src.lineup_guardrails import detect_live_attack_alerts, evaluate_timeout_trigger
 from src.live_game_connector import fetch_live_game_state, fetch_live_slate
 from src.models import MODELS_DIR, PROCESSED_DIR, EndGameRecommender
+from src.opponent_scouting import (
+    check_upcoming_star_rest_window,
+    get_opponent_rotation_windows,
+    get_team_vulnerability_card,
+    load_scouting_tables,
+)
 from src.substitution_engine import SubstitutionAdvisor, SubstitutionWeights, format_height
 
 REPORTS_DIR = Path(__file__).resolve().parent / "reports"
@@ -42,6 +55,8 @@ def load_all_engines() -> dict:
     h2h_def_cards = pd.read_parquet(PROCESSED_DIR / "h2h_defender_cards.parquet")
     h2h_off_cards = pd.read_parquet(PROCESSED_DIR / "h2h_offender_cards.parquet")
     advisor = SubstitutionAdvisor(profiles_df, resilience_df)
+    clutch_ft_df = load_clutch_ft_table()
+    vuln_df, rot_df = load_scouting_tables()
 
     with open(REPORTS_DIR / "evaluation_summary.json", "r", encoding="utf-8") as f:
         eval_summary = json.load(f)
@@ -68,6 +83,9 @@ def load_all_engines() -> dict:
         "h2h_findings": h2h_findings,
         "gat_val": gat_val,
         "sub_bt": sub_bt,
+        "clutch_ft": clutch_ft_df,
+        "vuln_df": vuln_df,
+        "rot_df": rot_df,
     }
 
 
@@ -87,6 +105,143 @@ def gatorade_badge(score: float) -> str:
     return f"🔴 {score:.0f}"
 
 
+def format_guardrail_badge(row: pd.Series) -> str:
+    """Format lineup spacing & rim-protection guardrail status for substitution tables."""
+    pen = float(row.get("guardrailPenalty", 0.0) or 0.0)
+    flags = row.get("guardrailFlags", [])
+    rim = int(row.get("rimProtectorsAfter", 0) or 0)
+    sht = int(row.get("shootersAfter", 0) or 0)
+    if pen <= 0.0:
+        return f"✅ Balanced ({rim} Rim | {sht} 3PT)"
+    flag_txt = ", ".join(flags) if isinstance(flags, (list, tuple)) else str(flags)
+    return f"⚠️ -{pen:.2f} [{flag_txt}]"
+
+
+def render_opponent_vulnerability_card(
+    vuln_df: pd.DataFrame,
+    team_tricode: str,
+    season_year: str | None = None,
+) -> dict:
+    """Render an opponent's late-game comeback vulnerability scouting card."""
+    card = get_team_vulnerability_card(vuln_df, team_tricode, season_year=season_year)
+    ranks = card["leagueRanks"]
+    n_teams = ranks["totalTeams"]
+    season_note = f"Season: **{card['seasonUsed']}**"
+    if card.get("smallSampleWarning"):
+        season_note += " ⚠️ *Small current-season sample (<100 clutch poss) — compare with `'ALL'` recency-weighted profile.*"
+
+    st.markdown(f"#### 🕵️ {card['teamTricode']} Late-Game Comeback Vulnerability Scouting Card ({card['vulnerabilityTier']})")
+    st.caption(season_note)
+
+    vc1, vc2, vc3, vc4, vc5, vc6 = st.columns(6)
+    vc1.metric("Vulnerability Score", f"{card['vulnerabilityScore']:.1f} / 100", f"Rank #{ranks['vulnerabilityRank']}/{n_teams}")
+    vc2.metric("Late-Game TOV%", f"{card['lateTovRate']:.1%}", f"Rank #{ranks['lateTovRank']}/{n_teams} | Live TOV {card['lateLiveTovRate']:.1%}")
+    vc3.metric("Opp Late 3P% Allowed", f"{card['oppLate3pPctAllowed']:.1%}", f"Rank #{ranks['opp3pAllowedRank']}/{n_teams}")
+    vc4.metric("Opp Late Rim% Allowed", f"{card['oppLateRimPctAllowed']:.1%}", f"Rank #{ranks['oppRimAllowedRank']}/{n_teams}")
+    vc5.metric("Team Clutch FT%", f"{card['lateFtPct']:.1%}", f"Weakest FT #{ranks['weakestFtRank']}/{n_teams}")
+    vc6.metric("Lead-Blown Rate (≥5 pts)", f"{card['shrunkLeadBlownRate']:.1%}", f"Raw {card['leadBlownCount']}/{card['leadUp5Games']} | Comeback Win {card['comebackWinRate']:.1%}")
+
+    st.info(
+        f"**Primary Attack Tactic:** `{card['primaryAttackTactic']}` • "
+        f"**Tactical Plan:** {', '.join(card['recommendations']) if card['recommendations'] else 'Standard execution'}\n\n"
+        f"**Scouting Summary:** {card['vulnerabilitySummary']} "
+        f"| **Weakest Closing Unit:** `{card['worstClosingLineup']}` ({card['worstClosingLineupNetRtg']:+.1f} NetRtg)."
+    )
+    return card
+
+
+def render_opponent_rotation_timeline(
+    rot_df: pd.DataFrame,
+    team_tricode: str,
+    season_year: str | None = None,
+    key_prefix: str = "rot",
+) -> dict:
+    """Render opponent star-resting rotation timing chart (Q1-Q4 quarter-minute timeline) & window table."""
+    rot_info = get_opponent_rotation_windows(rot_df, team_tricode, season_year=season_year)
+    tl = rot_info["timeline"].copy()
+
+    st.markdown(
+        f"#### ⏱️ {rot_info['teamTricode']} Star-Resting Rotation Timeline "
+        f"({rot_info['seasonUsed']} • Stars: **{rot_info['starNames']}**)"
+    )
+    st.caption(
+        f"Metric: **{rot_info['primaryWindowMetric']}** | Stars-On NetRtg: **{rot_info['starOnNetRating']:+.1f}** "
+        f"vs. Non-Star NetRtg: **{rot_info['nonStarNetRating']:+.1f}** (Gap: **{rot_info['nonStarNetRatingGap']:+.1f}**)"
+    )
+
+    y_col = "primaryStarOffPct" if rot_info["primaryWindowMetric"] == "Primary Star Off" else "starOffPct"
+    fig = go.Figure()
+    fig.add_trace(
+        go.Scatter(
+            x=tl["gameElapsedMin"],
+            y=tl[y_col],
+            mode="lines+markers",
+            name=rot_info["primaryWindowMetric"],
+            line=dict(color="#ef4444", width=2.5),
+            fill="tozeroy",
+            fillcolor="rgba(239, 68, 68, 0.15)",
+            customdata=np.stack(
+                [tl["quarterLabel"], tl["clockBinLabel"], tl["starOffPct"], tl["primaryStarOffPct"], tl["avgStarsOn"]],
+                axis=-1,
+            ),
+            hovertemplate=(
+                "<b>%{customdata[0]} %{customdata[1]}</b><br>"
+                "All Stars Off: %{customdata[2]:.1%}<br>"
+                "Primary Star Off: %{customdata[3]:.1%}<br>"
+                "Avg Stars On: %{customdata[4]:.2f}<extra></extra>"
+            ),
+        )
+    )
+    if y_col != "starOffPct":
+        fig.add_trace(
+            go.Scatter(
+                x=tl["gameElapsedMin"],
+                y=tl["starOffPct"],
+                mode="lines",
+                name="All Stars Off %",
+                line=dict(color="#f97316", width=1.6, dash="dot"),
+            )
+        )
+
+    for qw in rot_info["quarterWindows"]:
+        q_offset = (qw["period"] - 1) * 12.0
+        fig.add_vrect(
+            x0=q_offset + qw["restStartElapsedMin"],
+            x1=q_offset + qw["restEndElapsedMin"],
+            fillcolor="rgba(34, 197, 94, 0.16)",
+            line_width=0,
+            annotation_text=f"Q{qw['period']} {qw['clockWindowStart']}–{qw['clockWindowEnd']}",
+            annotation_position="top left",
+        )
+    for q_div in [12.0, 24.0, 36.0]:
+        fig.add_vline(x=q_div, line_dash="dash", line_color="gray", opacity=0.5)
+
+    fig.update_layout(
+        height=330,
+        margin=dict(l=10, r=10, t=35, b=10),
+        xaxis=dict(
+            title="Game Elapsed Minutes (Q1: 0–12 | Q2: 12–24 | Q3: 24–36 | Q4: 36–48)",
+            tickvals=[0, 6, 12, 18, 24, 30, 36, 42, 48],
+        ),
+        yaxis=dict(title="Star-Resting Rate", tickformat=".0%", range=[0, 1.05]),
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+    )
+    st.plotly_chart(fig, use_container_width=True, key=f"{key_prefix}_rot_timeline_{team_tricode}")
+
+    qw_df = pd.DataFrame(rot_info["quarterWindows"])
+    if not qw_df.empty:
+        qw_disp = qw_df[
+            ["quarterLabel", "clockWindowStart", "clockWindowEnd", "windowAvgStarOffPct", "primaryWindowMetric", "qtrNonStarNetRatingGap"]
+        ].copy()
+        qw_disp.columns = ["Quarter", "Window Start", "Window End", "Avg Star-Off%", "Metric", "Qtr Non-Star NetRtg Gap"]
+        st.dataframe(
+            qw_disp.style.format({"Avg Star-Off%": "{:.1%}", "Qtr Non-Star NetRtg Gap": "{:+.1f}"}),
+            use_container_width=True,
+            hide_index=True,
+        )
+    return rot_info
+
+
 def main() -> None:
     eng = load_all_engines()
     rec: EndGameRecommender = eng["rec"]
@@ -103,6 +258,9 @@ def main() -> None:
     h2h_findings: dict = eng["h2h_findings"]
     gat_val: dict = eng["gat_val"]
     sub_bt: dict = eng["sub_bt"]
+    clutch_ft_df: pd.DataFrame = eng["clutch_ft"]
+    vuln_df: pd.DataFrame = eng["vuln_df"]
+    rot_df: pd.DataFrame = eng["rot_df"]
 
     st.title("🏀 Gonzaga University — NBA Strategy & Substitution Workbench")
     st.caption(
@@ -135,6 +293,8 @@ def main() -> None:
         w_len = st.slider("Physical Length Weight (per inch)", 0.00, 0.80, float(preset_w[3]), 0.02, key="w_len")
         w_foul = st.slider("Foul-Trouble Protection Weight", 0.00, 5.00, float(preset_w[4]), 0.20, key="w_foul")
         w_gsens = st.slider("Banister Drain Sensitivity", 0.50, 1.60, float(preset_w[5]), 0.05, key="w_gsens")
+        w_rim_guard = st.slider("No-Rim-Protector Guardrail Penalty", 0.00, 5.00, 2.50, 0.25, key="w_rim_guard")
+        w_space_guard = st.slider("Low-Spacing Guardrail Penalty (per shooter <3)", 0.00, 3.00, 1.25, 0.25, key="w_space_guard")
         active_weights = SubstitutionWeights(
             talent_weight=w_talent,
             star_attack_weight=w_star,
@@ -142,6 +302,8 @@ def main() -> None:
             matchup_length_weight=w_len,
             foul_protect_weight=w_foul,
             gatorade_sensitivity=w_gsens,
+            rim_guardrail_penalty=w_rim_guard,
+            spacing_guardrail_penalty=w_space_guard,
         )
 
     tab_live, tab_p_fat, tab_h2h, tab_sub, tab_mm, tab_gat, tab_end, tab_pace, tab_rep = st.tabs([
@@ -208,6 +370,10 @@ def main() -> None:
                     if not mm_pre.empty:
                         st.dataframe(mm_pre[["ownPlayer", "ownHeight", "ownWingspanIn", "ownSpeed", "oppPlayer", "oppHeight", "oppWingspanIn", "oppSpeed", "styleSimilarity", "heightAdvIn", "wingspanAdvIn", "speedDiffMph"]].head(15), use_container_width=True, hide_index=True)
                 else:
+                    own_to_rem = int(lst.get("homeTimeoutsRemaining", 4) if coach_side == "Home" else lst.get("awayTimeoutsRemaining", 4))
+                    opp_run = int(lst.get("awayRecentRun", 0) if coach_side == "Home" else lst.get("homeRecentRun", 0))
+                    own_bench_ids = [int(pid) for pid in own_active if int(pid) not in set(own_on)]
+
                     if len(own_on) == 5 and len(opp_on) == 5:
                         live_sub = advisor.recommend_substitutions(
                             season_year="2026-27",
@@ -226,13 +392,80 @@ def main() -> None:
                             weights=active_weights,
                         )
                         lctx = live_sub["context"]
+
+                        # Step 2: Live Timeout Trigger ("Hydration Sponsor Free Stamina Reset")
+                        to_trig = evaluate_timeout_trigger(
+                            own_on_ids=own_on,
+                            fatigue_state=lst["fatigueState"],
+                            opp_scoring_run=opp_run,
+                            margin=own_score - opp_score,
+                            period=lst["period"],
+                            clock_sec=lst["clockSec"],
+                            timeouts_remaining=own_to_rem,
+                            profiles_df=profiles,
+                        )
+                        if to_trig["shouldCallTimeout"]:
+                            trig_msg = (
+                                f"⏱️ **HYDRATION SPONSOR FREE STAMINA RESET ({to_trig['urgency']} TIMEOUT TRIGGER):** "
+                                f"{to_trig['rationale']} "
+                                f"(Avg Hydration Sponsor: **{to_trig['avgHydration']:.1f}** → **+{to_trig['estimatedHydrationGain']:.1f}** on timeout | "
+                                f"Opp Run: **{to_trig['oppScoringRun']}-0** | TO Left: **{to_trig['timeoutsRemaining']}**)"
+                            )
+                            if to_trig["urgency"] == "HIGH":
+                                st.error(trig_msg)
+                            else:
+                                st.warning(trig_msg)
+                        else:
+                            st.info(
+                                f"💧 **Hydration Sponsor Timeout Monitor:** {to_trig['rationale']} "
+                                f"(Avg Hydration: **{to_trig['avgHydration']:.1f}** | Opp Run: **{to_trig['oppScoringRun']}** | TO Left: **{to_trig['timeoutsRemaining']}**)"
+                            )
+
+                        # Step 2: Live "Attack Matchup Now" Banner
+                        atk_alerts = detect_live_attack_alerts(
+                            own_on_ids=own_on,
+                            opp_on_ids=opp_on,
+                            profiles_df=profiles,
+                            h2h_defender_cards_df=h2h_def_cards,
+                            own_bench_ids=own_bench_ids,
+                            season_year="2026-27",
+                        )
+                        if atk_alerts:
+                            top_atk = atk_alerts[0]
+                            st.success(
+                                f"⚔️ **{top_atk['headline']}** — {top_atk['reason']} "
+                                f"(Est **{top_atk['expectedEfgBoost']:+.1%} eFG%** | **{top_atk['expectedPts100Boost']:+.1f} Pts/100**)"
+                            )
+                            if len(atk_alerts) > 1:
+                                with st.expander(f"View all {len(atk_alerts)} Live Attack Matchup Alerts", expanded=False):
+                                    atk_df = pd.DataFrame(atk_alerts)[
+                                        ["attackerName", "attackerHeight", "attackerOnCourt", "defenderName", "defenderHeight", "heightDeltaIn", "expectedEfgBoost", "expectedPts100Boost", "reason"]
+                                    ].copy()
+                                    atk_df.columns = ["Attacker", "Ht", "On Court", "Vulnerable Defender", "Def Ht", "Ht Δ (in)", "Exp eFG% Boost", "Exp Pts/100 Boost", "Matchup Note"]
+                                    st.dataframe(atk_df, use_container_width=True, hide_index=True)
+
+                        # Step 3: Upcoming Opponent Star-Rest Pre-Staging Alert
+                        try:
+                            rest_alert = check_upcoming_star_rest_window(
+                                rot_df,
+                                opp_tri,
+                                period=lst["period"],
+                                clock_sec=lst["clockSec"],
+                                lookahead_sec=120.0,
+                                season_year="2026-27",
+                            )
+                            if rest_alert["alert"]:
+                                st.warning(f"📅 **OPPONENT STAR-REST PRE-STAGING ALERT:** {rest_alert['alertMessage']}")
+                        except ValueError:
+                            pass
+
                         if lctx["isStarRestingWindow"]:
                             resting_s = ", ".join(lctx["oppStarsResting"]) if lctx["oppStarsResting"] else "Active Star(s)"
                             st.warning(f"🚨 **LIVE STAR-RESTING WINDOW:** {opp_tri} has **0 stars on court** (resting: **{resting_s}**). Opp On-Court NetRtg: **{lctx['oppAvgNet']:+.1f}** | Opp Min Hydration Sponsor: **{lctx['oppMinGatorade']:.0f}**.")
 
                         lc_l, lc_r = st.columns(2)
                         with lc_l:
-                            st.markdown(f"**{own_tri} On-Court (Live Hydration Sponsor & Fouls)**")
+                            st.markdown(f"**{own_tri} On-Court (Live Hydration Sponsor, Fouls & Balance: {lctx.get('ownRimProtectorsOn', 0)} Rim | {lctx.get('ownShootersOn', 0)} 3PT)**")
                             loo = live_sub["ownOnCourt"].copy()
                             loo["Hydration Sponsor"] = loo["gatoradeScore"].map(gatorade_badge)
                             loo["Ht"] = loo["heightInches"].map(format_height)
@@ -245,10 +478,11 @@ def main() -> None:
                             st.dataframe(lpo[["playerName", "archetype", "isStar", "Hydration Sponsor", "contMin", "cumMin", "fouls", "Ht", "wingspanInches", "avgSpeed"]], use_container_width=True, hide_index=True)
 
                         st.markdown("### 🔄 Live Roster-Aware Substitution Recommendations (Active Bench Only)")
-                        l_top = live_sub["topSubInRecommendations"]
+                        l_top = live_sub["topSubInRecommendations"].copy()
                         if not l_top.empty:
-                            disp_lt = l_top[["subIn", "subInGatorade", "subOut", "subOutGatorade", "estNetSwing100", "talentDiff", "gatoradeDiff", "matchupBonus", "rationale"]].head(8).copy()
-                            disp_lt.columns = ["Sub In (Active)", "In Hydration", "Sub Out", "Out Hydration", "Est Net Swing/100", "Talent Δ", "Hydration Δ", "Matchup Bonus", "Live Rationale"]
+                            l_top["Guardrails"] = l_top.apply(format_guardrail_badge, axis=1)
+                            disp_lt = l_top[["subIn", "subInGatorade", "subOut", "subOutGatorade", "estNetSwing100", "Guardrails", "talentDiff", "gatoradeDiff", "matchupBonus", "rationale"]].head(8).copy()
+                            disp_lt.columns = ["Sub In (Active)", "In Hydration", "Sub Out", "Out Hydration", "Est Net Swing/100", "Lineup Guardrails", "Talent Δ", "Hydration Δ", "Matchup Bonus", "Live Rationale"]
                             st.dataframe(disp_lt, use_container_width=True, hide_index=True)
 
                         with st.expander("Inactive / Out Players Filtered From Recommendations", expanded=False):
@@ -261,7 +495,7 @@ def main() -> None:
                     # Automatically trigger Last-5:00 End-Game Pace & WP Co-Pilot when Q4 <= 5:00 or OT
                     if (lst["period"] == 4 and lst["clockSec"] <= 300.0) or lst["period"] >= 5:
                         st.markdown("---")
-                        st.markdown("### 🎯 Live Last-5:00 End-Game Pace & Strategy Co-Pilot (Active!)")
+                        st.markdown("### 🎯 Live Last-5:00 End-Game Pace, Foul & Scouting Co-Pilot (Active!)")
                         poss_is_home = lst["possessionTeamId"] == lst["homeTeamId"]
                         off_is_home = poss_is_home if lst["possessionTeamId"] in (lst["homeTeamId"], lst["awayTeamId"]) else (coach_side == "Home")
                         off_tri_eg = h_tri if off_is_home else a_tri
@@ -287,6 +521,69 @@ def main() -> None:
                                 f"Model WP: **{eg_res['model_wp']:.1%}** | Similar Games (n={eg_res['similar_n']}): **{eg_res['similar_win_rate']:.1%}** → "
                                 f"Recommended: **{top_eg['strategy']}** (~{top_eg['expectedSec']:.1f}s, {top_eg['expectedPPP']:.2f} PPP, **ΔWP {top_eg['expectedWPDelta']:+.2%}**)"
                             )
+
+                        # Step 1 Live Foul Targetability & Intentional Foul / Foul-Up-3 Signals
+                        if opp_on:
+                            ft_live = rank_foul_targets_and_inbounders(
+                                clutch_ft_df,
+                                opp_on_ids=opp_on,
+                                own_bench_ids=own_bench_ids,
+                                season_year="2026-27",
+                                own_on_ids=own_on,
+                            )
+                            own_margin = own_score - opp_score
+                            opp_in_bon = bool(lst["awayInBonus"] if coach_side == "Home" else lst["homeInBonus"])
+                            opp_to_rem_eg = int(lst.get("awayTimeoutsRemaining", 1) if coach_side == "Home" else lst.get("homeTimeoutsRemaining", 1))
+                            opp_ft_list = ft_live["foulTargets"]["shrunkClutchFtPct"].tolist() if not ft_live["foulTargets"].empty else [0.78]
+
+                            eg_c1, eg_c2 = st.columns(2)
+                            with eg_c1:
+                                best_t = ft_live.get("bestFoulTarget") or {}
+                                best_in = ft_live.get("bestInbounder") or {}
+                                if best_t:
+                                    st.info(
+                                        f"🎯 **Top Foul Target ({opp_tri}):** **{best_t['playerName']}** "
+                                        f"(Shrunk Clutch FT%: **{best_t['shrunkClutchFtPct']:.1%}**, Targetability: **{best_t['targetabilityScore']:.0f}/100**) | "
+                                        f"🛡️ **Safest Bench Inbounder ({own_tri}):** **{best_in.get('playerName', 'N/A')}** "
+                                        f"({best_in.get('shrunkClutchFtPct', 0.0):.1%} FT)"
+                                    )
+                                if own_margin < 0 and lst["clockSec"] <= 60.0:
+                                    tr_call = evaluate_trailing_foul_strategy(
+                                        recommender=rec,
+                                        seconds_remaining=max(2.0, lst["clockSec"]),
+                                        margin=own_margin,
+                                        opp_in_bonus=opp_in_bon,
+                                        timeouts_left=own_to_rem,
+                                        opp_timeouts_left=opp_to_rem_eg,
+                                        opp_on_ft_pct=opp_ft_list,
+                                        is_home_trailing=int(coach_side == "Home"),
+                                        is_ot=int(lst["period"] >= 5),
+                                        include_boundary_analysis=False,
+                                    )
+                                    st.warning(f"📣 **Trailing Foul Call ({own_margin:+d} @ {fmt_clock(lst['clockSec'])}):** `{tr_call['recommendation']}` — {tr_call['reason']}")
+                                elif own_margin == 3 and lst["clockSec"] <= 24.0:
+                                    own_ft_mean = float(ft_live["ownOnCourtFtSummary"]["shrunkClutchFtPct"].mean()) if not ft_live["ownOnCourtFtSummary"].empty else 0.80
+                                    up3_call = evaluate_foul_up_3(
+                                        recommender=rec,
+                                        seconds_remaining=max(1.0, lst["clockSec"]),
+                                        opp_ft_pct=float(np.mean(opp_ft_list)),
+                                        own_ft_pct=own_ft_mean,
+                                        opp_timeouts_left=opp_to_rem_eg,
+                                        own_timeouts_left=own_to_rem,
+                                        is_home_leading=int(coach_side == "Home"),
+                                        is_ot=int(lst["period"] >= 5),
+                                    )
+                                    st.warning(f"📣 **Up-3 Foul Call (@ {fmt_clock(lst['clockSec'])}):** `{up3_call['recommendation']}` — {up3_call['reason']}")
+                            with eg_c2:
+                                try:
+                                    opp_card_live = get_team_vulnerability_card(vuln_df, opp_tri, season_year="ALL")
+                                    st.info(
+                                        f"🕵️ **{opp_tri} Late-Game Vulnerability ({opp_card_live['vulnerabilityTier']}, {opp_card_live['vulnerabilityScore']:.1f}/100):** "
+                                        f"`{opp_card_live['primaryAttackTactic']}` • Late TOV {opp_card_live['lateTovRate']:.1%} | "
+                                        f"Opp 3P% Allowed {opp_card_live['oppLate3pPctAllowed']:.1%} | Lead-Blown {opp_card_live['shrunkLeadBlownRate']:.1%}"
+                                    )
+                                except ValueError:
+                                    pass
             except Exception as exc:
                 st.error(f"Live feed temporarily unavailable for {sel_g['gameId']}: {exc}")
 
@@ -580,7 +877,7 @@ def main() -> None:
             )
             ctx = rec_sub["context"]
 
-            k1, k2, k3, k4 = st.columns(4)
+            k1, k2, k3, k4, k5 = st.columns(5)
             k1.metric(
                 "Opponent Stars on Court",
                 f"{ctx['oppStarsOn']} Stars",
@@ -588,10 +885,15 @@ def main() -> None:
             )
             k2.metric(f"{opp_team} On-Court Avg NetRtg", f"{ctx['oppAvgNet']:+.1f}", f"Min Hydration Sponsor: {ctx['oppMinGatorade']:.0f}")
             k3.metric(f"{own_team} On-Court Avg Hydration Sponsor", f"{ctx['ownAvgGatorade']:.1f}", f"vs Opp {ctx['oppAvgGatorade']:.1f}")
-            top_swaps = rec_sub["topSubInRecommendations"]
+            k4.metric(
+                f"{own_team} Spacing & Rim Balance",
+                f"{ctx.get('ownRimProtectorsOn', 0)} Rim | {ctx.get('ownShootersOn', 0)} 3PT",
+                "✅ Balanced" if (ctx.get("ownRimProtectorsOn", 0) >= 1 and ctx.get("ownShootersOn", 0) >= 3) else "⚠️ Check Guardrails",
+            )
+            top_swaps = rec_sub["topSubInRecommendations"].copy()
             if not top_swaps.empty:
                 best_sw = top_swaps.iloc[0]
-                k4.metric("Top Bench Sub-In", best_sw["subIn"], f"Est {best_sw['estNetSwing100']:+.2f} Net/100")
+                k5.metric("Top Bench Sub-In", best_sw["subIn"], f"Est {best_sw['estNetSwing100']:+.2f} Net/100")
 
             if ctx["isStarRestingWindow"]:
                 resting_names = ", ".join(ctx["oppStarsResting"]) if ctx["oppStarsResting"] else "Primary stars"
@@ -622,12 +924,29 @@ def main() -> None:
                     hide_index=True,
                 )
 
-            st.subheader("Top Recommended Bench Substitutions (Unique Sub-In Players)")
+            st.subheader("Top Recommended Bench Substitutions (Lineup Guardrails Enforced)")
+            top_swaps["Guardrails"] = top_swaps.apply(format_guardrail_badge, axis=1)
             disp_sw = top_swaps[
-                ["subIn", "subInGatorade", "subOut", "subOutGatorade", "estNetSwing100", "talentDiff", "gatoradeDiff", "matchupBonus", "starAttackBonus", "rationale"]
+                ["subIn", "subInGatorade", "subOut", "subOutGatorade", "rawNetSwing100", "guardrailPenalty", "estNetSwing100", "rimProtectorsAfter", "shootersAfter", "Guardrails", "talentDiff", "gatoradeDiff", "matchupBonus", "starAttackBonus", "rationale"]
             ].head(8).copy()
-            disp_sw.columns = ["Sub In", "In Hydration", "Sub Out", "Out Hydration", "Est Net Swing/100", "Talent Δ", "Hydration Δ", "Matchup Bonus", "Star-Attack", "Tactical Rationale"]
+            disp_sw.columns = [
+                "Sub In", "In Hydration", "Sub Out", "Out Hydration", "Raw Net/100", "Guardrail Pen", "Est Net Swing/100",
+                "Rim After", "3PT After", "Lineup Guardrail Status", "Talent Δ", "Hydration Δ", "Matchup Bonus", "Star-Attack", "Tactical Rationale",
+            ]
             st.dataframe(disp_sw, use_container_width=True, hide_index=True)
+
+            # Step 3: Opponent Star-Resting Rotation Timing Chart & Pre-Stage Check
+            st.markdown("---")
+            try:
+                render_opponent_rotation_timeline(rot_df, opp_team, season_year=season_sel, key_prefix="sub")
+                q_chk_clk = st.slider(f"Simulated Q{sub_period} Clock (sec) for Pre-Stage Alert", 0.0, 720.0, 480.0, 15.0, key="sub_rot_clk")
+                pre_chk = check_upcoming_star_rest_window(rot_df, opp_team, period=sub_period, clock_sec=q_chk_clk, lookahead_sec=120.0, season_year=season_sel)
+                if pre_chk["alert"]:
+                    st.warning(f"📅 {pre_chk['alertMessage']}")
+                else:
+                    st.info(f"📅 {pre_chk['alertMessage']}")
+            except ValueError:
+                pass
         else:
             st.info("Select 5 players for both teams to compute live substitution recommendations.")
 
@@ -831,6 +1150,182 @@ def main() -> None:
             sg["Outcome"] = sg["offWon"].map({1: "Won", 0: "Lost"})
             sg["Clock"] = sg["startClock"].map(fmt_clock)
             st.dataframe(sg[["gameId", "season", "offTricode", "defTricode", "Clock", "marginOffStart", "possSeconds", "paceTier", "outcome", "pointsOff", "Outcome"]], use_container_width=True, hide_index=True)
+
+        # ------------------------------------------------------------------
+        # STEP 1: INTENTIONAL FOUL, FOUL-UP-3 & CLUTCH FT% TARGETABILITY
+        # ------------------------------------------------------------------
+        st.markdown("---")
+        st.subheader("⚖️ Intentional Foul Optimizer, Foul-Up-3 & Empirical-Bayes Clutch FT%")
+        ft_c1, ft_c2, ft_c3 = st.columns(3)
+        ft_season = ft_c1.selectbox("Roster Season", ["2026-27", "2025-26", "2024-25", "2023-24"], index=0, key="eg_ft_season")
+        ft_teams = sorted(profiles[profiles["seasonYear"] == ft_season]["teamTricode"].dropna().unique().tolist())
+        eg_own_team = ft_c2.selectbox("Your Team", ft_teams, index=ft_teams.index("OKC") if "OKC" in ft_teams else 0, key="eg_own_team")
+        eg_opp_team = ft_c3.selectbox("Opponent Team", ft_teams, index=ft_teams.index("BOS") if "BOS" in ft_teams else min(1, len(ft_teams) - 1), key="eg_opp_team")
+
+        eg_own_roster = advisor.get_team_roster(ft_season, eg_own_team, rotation_only=True)
+        eg_opp_roster = advisor.get_team_roster(ft_season, eg_opp_team, rotation_only=True)
+        eg_own_map = {int(r["playerId"]): f"{r['playerName']} ({r['archetype']})" for _, r in eg_own_roster.iterrows()}
+        eg_opp_map = {int(r["playerId"]): f"{r['playerName']} ({r['archetype']})" for _, r in eg_opp_roster.iterrows()}
+
+        lu_c1, lu_c2 = st.columns(2)
+        with lu_c1:
+            eg_opp_on = st.multiselect(
+                f"{eg_opp_team} Closing 5 On Court (Foul Targets)",
+                options=list(eg_opp_map.keys()),
+                default=list(eg_opp_map.keys())[:5],
+                format_func=lambda pid: eg_opp_map.get(pid, str(pid)),
+                max_selections=5,
+                key="eg_opp_on",
+            )
+        with lu_c2:
+            eg_own_on = st.multiselect(
+                f"{eg_own_team} Closing 5 On Court (Remaining Rotation = Bench Inbounders)",
+                options=list(eg_own_map.keys()),
+                default=list(eg_own_map.keys())[:5],
+                format_func=lambda pid: eg_own_map.get(pid, str(pid)),
+                max_selections=5,
+                key="eg_own_on",
+            )
+
+        eg_own_bench = [pid for pid in eg_own_map.keys() if pid not in set(eg_own_on)]
+        ft_ranked = rank_foul_targets_and_inbounders(
+            clutch_ft_df,
+            opp_on_ids=eg_opp_on,
+            own_bench_ids=eg_own_bench,
+            season_year=ft_season,
+            own_on_ids=eg_own_on,
+        )
+        opp_ft_arr = ft_ranked["foulTargets"]["shrunkClutchFtPct"].tolist() if not ft_ranked["foulTargets"].empty else [0.78]
+        own_ft_avg = float(ft_ranked["ownOnCourtFtSummary"]["shrunkClutchFtPct"].mean()) if not ft_ranked["ownOnCourtFtSummary"].empty else 0.82
+
+        fw_col1, fw_col2 = st.columns(2)
+        with fw_col1:
+            st.markdown("#### 1. Trailing Intentional Foul vs. Defend Straight Up")
+            tr1, tr2, tr3 = st.columns(3)
+            tr_clk = tr1.slider("Clock Left (sec)", 4.0, 60.0, 22.0, 1.0, key="tr_clk")
+            tr_m = tr2.slider("Trailing Margin", -8, -1, -3, 1, key="tr_m")
+            tr_to = tr3.slider("Own Timeouts Left", 0, 4, 1, 1, key="tr_to")
+            tr4, tr5 = st.columns(2)
+            tr_bonus = tr4.checkbox("Opponent in Bonus", value=True, key="tr_bonus")
+            tr_use_lineup = tr5.checkbox("Use Selected Opp Lineup Shrunk FT%", value=True, key="tr_use_lu")
+            tr_manual_ft = st.slider("Manual Opp FT% Override", 0.50, 0.95, float(np.clip(ft_ranked["worstTargetableFtPct"], 0.50, 0.95)), 0.01, key="tr_man_ft", disabled=tr_use_lineup)
+
+            tr_res = evaluate_trailing_foul_strategy(
+                recommender=rec,
+                seconds_remaining=tr_clk,
+                margin=tr_m,
+                opp_in_bonus=tr_bonus,
+                timeouts_left=tr_to,
+                opp_on_ft_pct=opp_ft_arr if tr_use_lineup else tr_manual_ft,
+                is_home_trailing=is_home_off,
+                is_ot=is_ot,
+                is_playoff=is_playoff,
+                include_boundary_analysis=True,
+            )
+            b_an = tr_res["boundaryAnalysis"]
+            tm1, tm2, tm3 = st.columns(3)
+            tm1.metric("Decision", tr_res["recommendation"].replace("_", " "), f"ΔWP {tr_res['wpDelta']:+.2%}")
+            tm2.metric("WP Foul vs Defend", f"{tr_res['wpFoul']:.1%} vs {tr_res['wpDefend']:.1%}", f"Eff Opp FT {tr_res['effectiveOppFtPct']:.1%}")
+            tm3.metric("Break-Even Clock / FT%", f"{b_an.get('breakevenClockSec', 'N/A')}s", f"FT% ≤ {b_an.get('breakevenOppFtPct', 0.0):.1%}" if b_an.get("breakevenOppFtPct") else "N/A")
+            st.info(tr_res["reason"])
+
+            clk_curve_df = pd.DataFrame(b_an.get("clockCurve", []))
+            if not clk_curve_df.empty:
+                fig_tr = go.Figure()
+                fig_tr.add_trace(go.Scatter(x=clk_curve_df["clockSec"], y=clk_curve_df["wpFoul"], mode="lines+markers", name="Intentional Foul WP"))
+                fig_tr.add_trace(go.Scatter(x=clk_curve_df["clockSec"], y=clk_curve_df["wpDefend"], mode="lines+markers", name="Defend Straight Up WP"))
+                fig_tr.add_vline(x=tr_clk, line_dash="dash", line_color="orange")
+                fig_tr.update_layout(title="Trailing Foul vs. Defend WP Across Clock Remaining", xaxis_title="Seconds Remaining", yaxis_tickformat=".1%", height=290, margin=dict(l=10, r=10, t=35, b=10))
+                st.plotly_chart(fig_tr, use_container_width=True, key="tr_clk_curve_chart")
+
+        with fw_col2:
+            st.markdown("#### 2. Foul Up 3 vs. Defend Straight Up")
+            u1, u2, u3 = st.columns(3)
+            up3_clk = u1.slider("Clock Left (sec)", 1.5, 24.0, 9.0, 0.5, key="up3_clk")
+            up3_opp_3p = u2.slider("Opp 3PT%", 0.25, 0.50, 0.36, 0.01, key="up3_3p")
+            up3_opp_ft = u3.slider("Opp FT%", 0.55, 0.92, float(np.clip(np.mean(opp_ft_arr), 0.55, 0.92)), 0.01, key="up3_opp_ft")
+            u4, u5, u6 = st.columns(3)
+            up3_own_ft = u4.slider("Own Inbounder FT%", 0.65, 0.94, float(np.clip(own_ft_avg, 0.65, 0.94)), 0.01, key="up3_own_ft")
+            up3_oreb = u5.slider("Int-Miss OREB%", 0.12, 0.38, 0.249, 0.01, key="up3_oreb")
+            up3_opp_to = u6.slider("Opp Timeouts Left", 0, 3, 1, 1, key="up3_opp_to")
+
+            up3_res = evaluate_foul_up_3(
+                recommender=rec,
+                seconds_remaining=up3_clk,
+                opp_ft_pct=up3_opp_ft,
+                opp_3p_pct=up3_opp_3p,
+                own_ft_pct=up3_own_ft,
+                oreb_prob=up3_oreb,
+                opp_timeouts_left=up3_opp_to,
+                is_home_leading=is_home_off,
+                is_ot=is_ot,
+                is_playoff=is_playoff,
+            )
+            um1, um2, um3 = st.columns(3)
+            um1.metric("Decision", up3_res["recommendation"].replace("_", " "), f"ΔWP {up3_res['wpDelta']:+.2%}")
+            um2.metric("WP Foul Up 3", f"{up3_res['wpFoulUp3']:.2%}", f"Opp FT2: {up3_res['opponentOptimalFt2Choice']}")
+            um3.metric("WP Defend Straight", f"{up3_res['wpDefendStraightUp']:.2%}", f"3PT Foul Risk: {up3_res['breakdown']['defend3ptFoulRisk']:.1%}")
+            st.info(up3_res["reason"])
+
+            sens_3p_df = pd.DataFrame(up3_res["sensitivity"]["byOpp3pPct"])
+            if not sens_3p_df.empty:
+                fig_u3 = go.Figure()
+                fig_u3.add_trace(go.Bar(x=sens_3p_df["opp3pPct"].map(lambda v: f"{v:.0%}"), y=sens_3p_df["wpDelta"], text=sens_3p_df["wpDelta"].map(lambda v: f"{v:+.2%}"), name="WPΔ (Foul - Defend)"))
+                fig_u3.add_hline(y=0.0, line_dash="dash", line_color="gray")
+                fig_u3.update_layout(title="Foul-Up-3 Advantage (WPΔ) by Opponent 3PT%", xaxis_title="Opponent 3PT%", yaxis_tickformat="+.1%", height=290, margin=dict(l=10, r=10, t=35, b=10))
+                st.plotly_chart(fig_u3, use_container_width=True, key="up3_sens_chart")
+
+        st.markdown("#### 3. Empirical-Bayes Shrinkage Clutch FT% & Targetability")
+        ft_t1, ft_t2 = st.columns(2)
+        with ft_t1:
+            st.markdown(f"**Who to Intentionally Foul ({eg_opp_team} On-Court)**")
+            f_targets = ft_ranked["foulTargets"].copy()
+            if not f_targets.empty:
+                st.dataframe(
+                    f_targets[["playerName", "archetype", "shrunkClutchFtPct", "rawClutchFtPct", "clutchFta", "ballHandlerTouchProb", "targetabilityScore", "foulRecommendationNote"]].style.format(
+                        {"shrunkClutchFtPct": "{:.1%}", "rawClutchFtPct": "{:.1%}", "ballHandlerTouchProb": "{:.0%}", "targetabilityScore": "{:.1f}"}
+                    ),
+                    use_container_width=True,
+                    hide_index=True,
+                )
+        with ft_t2:
+            st.markdown(f"**Who to Sub In for Inbound / FT Safety ({eg_own_team} Bench)**")
+            in_cand = ft_ranked["inboundCandidates"].copy()
+            if not in_cand.empty:
+                st.dataframe(
+                    in_cand[["playerName", "archetype", "shrunkClutchFtPct", "rawClutchFtPct", "clutchFta", "astPct", "inboundSafetyScore"]].style.format(
+                        {"shrunkClutchFtPct": "{:.1%}", "rawClutchFtPct": "{:.1%}", "astPct": "{:.1%}", "inboundSafetyScore": "{:.1f}"}
+                    ),
+                    use_container_width=True,
+                    hide_index=True,
+                )
+
+        # ------------------------------------------------------------------
+        # STEP 3: OPPONENT LATE-GAME VULNERABILITY & ROTATION WINDOWS
+        # ------------------------------------------------------------------
+        st.markdown("---")
+        sc_c1, sc_c2 = st.columns([1.2, 1.0])
+        sc_opp_team = sc_c1.selectbox("Opponent to Scout (Late-Game Vulnerability & Star Rest)", ft_teams, index=ft_teams.index(eg_opp_team) if eg_opp_team in ft_teams else 0, key="eg_sc_opp")
+        sc_season = sc_c2.selectbox("Scouting Season Scope", ["ALL", "2026-27", "2025-26", "2024-25", "2023-24"], index=0, key="eg_sc_season")
+        render_opponent_vulnerability_card(vuln_df, sc_opp_team, season_year=sc_season)
+
+        vuln_slice = vuln_df[vuln_df["seasonYear"] == sc_season].sort_values("vulnerabilityScore", ascending=True).copy()
+        if not vuln_slice.empty:
+            vuln_slice["highlight"] = np.where(vuln_slice["teamTricode"] == sc_opp_team, sc_opp_team, "Other Teams")
+            fig_vuln = px.bar(
+                vuln_slice,
+                x="vulnerabilityScore",
+                y="teamTricode",
+                color="highlight",
+                orientation="h",
+                hover_data=["lateTovRate", "oppLate3pPctAllowed", "oppLateRimPctAllowed", "shrunkLeadBlownRate", "primaryAttackTactic"],
+                title=f"League-Wide Late-Game Vulnerability Score ({sc_season}) — Highlighting {sc_opp_team}",
+                labels={"vulnerabilityScore": "Vulnerability Score (0–100)", "teamTricode": "Team"},
+            )
+            fig_vuln.update_layout(height=420, showlegend=False, margin=dict(l=10, r=10, t=40, b=10))
+            st.plotly_chart(fig_vuln, use_container_width=True, key="eg_vuln_rank_chart")
+
+        render_opponent_rotation_timeline(rot_df, sc_opp_team, season_year=sc_season, key_prefix="end")
 
     # ==================================================================
     # TAB 5: COMEBACK & PACE LANDSCAPE

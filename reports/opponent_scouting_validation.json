@@ -1,0 +1,181 @@
+{
+  "team_endgame_vulnerabilities_rows": 150,
+  "team_endgame_vulnerabilities_size_kb": 69.22,
+  "team_rotation_windows_rows": 5760,
+  "team_rotation_windows_size_kb": 112.36,
+  "vuln_score_corr_with_lead_blown_rate": 0.5596,
+  "vuln_score_corr_with_clutch_net_rating": -0.7908,
+  "top_5_most_vulnerable_teams_ALL": [
+    {
+      "teamTricode": "HOU",
+      "vulnerabilityScore": 70.1,
+      "primaryAttackTactic": "Intentional Foul Weak FT",
+      "lateTovRate": 0.1612,
+      "oppLate3pPctAllowed": 0.3308,
+      "oppLateRimPctAllowed": 0.6923,
+      "lateFtPct": 0.7436,
+      "leadBlownRate": 0.0483,
+      "clutchNetRating": -9.49
+    },
+    {
+      "teamTricode": "UTA",
+      "vulnerabilityScore": 66.7,
+      "primaryAttackTactic": "Hunt Perimeter 3s",
+      "lateTovRate": 0.1534,
+      "oppLate3pPctAllowed": 0.3482,
+      "oppLateRimPctAllowed": 0.6671,
+      "lateFtPct": 0.7937,
+      "leadBlownRate": 0.1164,
+      "clutchNetRating": -3.65
+    },
+    {
+      "teamTricode": "MEM",
+      "vulnerabilityScore": 66.5,
+      "primaryAttackTactic": "Hunt Perimeter 3s",
+      "lateTovRate": 0.1519,
+      "oppLate3pPctAllowed": 0.3447,
+      "oppLateRimPctAllowed": 0.6822,
+      "lateFtPct": 0.793,
+      "leadBlownRate": 0.089,
+      "clutchNetRating": -3.39
+    },
+    {
+      "teamTricode": "WAS",
+      "vulnerabilityScore": 66.4,
+      "primaryAttackTactic": "Hunt Perimeter 3s",
+      "lateTovRate": 0.1317,
+      "oppLate3pPctAllowed": 0.337,
+      "oppLateRimPctAllowed": 0.6832,
+      "lateFtPct": 0.7766,
+      "leadBlownRate": 0.1379,
+      "clutchNetRating": -8.54
+    },
+    {
+      "teamTricode": "BKN",
+      "vulnerabilityScore": 60.7,
+      "primaryAttackTactic": "Hunt Perimeter 3s",
+      "lateTovRate": 0.1487,
+      "oppLate3pPctAllowed": 0.3387,
+      "oppLateRimPctAllowed": 0.6371,
+      "lateFtPct": 0.7892,
+      "leadBlownRate": 0.0874,
+      "clutchNetRating": -13.8
+    }
+  ],
+  "top_5_most_resilient_closers_ALL": [
+    {
+      "teamTricode": "OKC",
+      "vulnerabilityScore": 28.9,
+      "lateTovRate": 0.1152,
+      "oppLate3pPctAllowed": 0.3274,
+      "oppLateRimPctAllowed": 0.6613,
+      "lateFtPct": 0.8236,
+      "leadBlownRate": 0.0196,
+      "clutchNetRating": 13.79
+    },
+    {
+      "teamTricode": "IND",
+      "vulnerabilityScore": 30.9,
+      "lateTovRate": 0.1311,
+      "oppLate3pPctAllowed": 0.3024,
+      "oppLateRimPctAllowed": 0.6428,
+      "lateFtPct": 0.7704,
+      "leadBlownRate": 0.0156,
+      "clutchNetRating": 8.39
+    },
+    {
+      "teamTricode": "ORL",
+      "vulnerabilityScore": 37.5,
+      "lateTovRate": 0.1207,
+      "oppLate3pPctAllowed": 0.3225,
+      "oppLateRimPctAllowed": 0.6413,
+      "lateFtPct": 0.7794,
+      "leadBlownRate": 0.0295,
+      "clutchNetRating": 0.17
+    },
+    {
+      "teamTricode": "BOS",
+      "vulnerabilityScore": 37.7,
+      "lateTovRate": 0.1328,
+      "oppLate3pPctAllowed": 0.3107,
+      "oppLateRimPctAllowed": 0.6701,
+      "lateFtPct": 0.7903,
+      "leadBlownRate": 0.0379,
+      "clutchNetRating": 3.05
+    },
+    {
+      "teamTricode": "MIL",
+      "vulnerabilityScore": 39.1,
+      "lateTovRate": 0.1301,
+      "oppLate3pPctAllowed": 0.3234,
+      "oppLateRimPctAllowed": 0.6477,
+      "lateFtPct": 0.7738,
+      "leadBlownRate": 0.0534,
+      "clutchNetRating": 9.41
+    }
+  ],
+  "rotation_windows_2025_26_summary": {
+    "Q1": {
+      "meanPeakStarOffPct": 0.4566,
+      "mostCommonStartClock": "2:00",
+      "mostCommonEndClock": "0:00"
+    },
+    "Q2": {
+      "meanPeakStarOffPct": 0.4639,
+      "mostCommonStartClock": "12:00",
+      "mostCommonEndClock": "7:00"
+    },
+    "Q3": {
+      "meanPeakStarOffPct": 0.4057,
+      "mostCommonStartClock": "2:00",
+      "mostCommonEndClock": "0:00"
+    },
+    "Q4": {
+      "meanPeakStarOffPct": 0.4337,
+      "mostCommonStartClock": "12:00",
+      "mostCommonEndClock": "8:00"
+    }
+  },
+  "top_5_largest_star_off_net_gaps_2025_26": [
+    {
+      "teamTricode": "LAL",
+      "starNames": "Luka Don\u010di\u0107, LeBron James, Austin Reaves",
+      "starOnNetRating": 1.85,
+      "nonStarNetRating": -6.26,
+      "nonStarNetRatingGap": -8.11,
+      "primaryWindowMetric": "Primary Star Off"
+    },
+    {
+      "teamTricode": "NYK",
+      "starNames": "Jalen Brunson, Karl-Anthony Towns",
+      "starOnNetRating": 3.15,
+      "nonStarNetRating": -4.58,
+      "nonStarNetRatingGap": -7.73,
+      "primaryWindowMetric": "Primary Star Off"
+    },
+    {
+      "teamTricode": "DAL",
+      "starNames": "Cooper Flagg, Naji Marshall",
+      "starOnNetRating": -1.7,
+      "nonStarNetRating": -8.57,
+      "nonStarNetRatingGap": -6.87,
+      "primaryWindowMetric": "All Stars Off"
+    },
+    {
+      "teamTricode": "MIA",
+      "starNames": "Bam Adebayo, Tyler Herro",
+      "starOnNetRating": 1.73,
+      "nonStarNetRating": -4.91,
+      "nonStarNetRatingGap": -6.64,
+      "primaryWindowMetric": "All Stars Off"
+    },
+    {
+      "teamTricode": "LAC",
+      "starNames": "Kawhi Leonard, Darius Garland",
+      "starOnNetRating": 1.57,
+      "nonStarNetRating": -5.04,
+      "nonStarNetRatingGap": -6.61,
+      "primaryWindowMetric": "All Stars Off"
+    }
+  ]
+}

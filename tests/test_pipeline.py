@@ -8,10 +8,27 @@ import unittest
 import joblib
 import pandas as pd
 
+from src.clutch_foul_engine import (
+    evaluate_foul_up_3,
+    evaluate_trailing_foul_strategy,
+    load_clutch_ft_table,
+    rank_foul_targets_and_inbounders,
+)
 from src.data_loader import parse_clock_seconds
 from src.fatigue_gatorade import compute_gatorade_score
+from src.lineup_guardrails import (
+    detect_live_attack_alerts,
+    evaluate_lineup_guardrails,
+    evaluate_timeout_trigger,
+)
 from src.live_game_connector import _replay_live_pbp_state
 from src.models import MODELS_DIR, PROCESSED_DIR, WP_FEATURES, EndGameRecommender, add_wp_features
+from src.opponent_scouting import (
+    check_upcoming_star_rest_window,
+    get_opponent_rotation_windows,
+    get_team_vulnerability_card,
+    load_scouting_tables,
+)
 from src.substitution_engine import SubstitutionAdvisor, SubstitutionWeights
 
 
@@ -195,6 +212,211 @@ class TestDataAndPossessions(unittest.TestCase):
             w_heavy_fat["topSubInRecommendations"]["estNetSwing100"].max(),
             w_default["topSubInRecommendations"]["estNetSwing100"].max(),
         )
+
+    def test_step1_clutch_foul_engine_and_targetability(self) -> None:
+        ft_df = load_clutch_ft_table()
+        self.assertFalse(ft_df.empty)
+        for col in [
+            "seasonYear",
+            "playerId",
+            "playerName",
+            "shrunkClutchFtPct",
+            "targetabilityScore",
+            "inboundSafetyScore",
+            "ballHandlerTouchProb",
+        ]:
+            self.assertIn(col, ft_df.columns)
+        self.assertTrue(ft_df["shrunkClutchFtPct"].between(0.25, 0.99).all())
+
+        # Trailing -3 with 20s left vs weak 62% FT shooter favors fouling vs 48s left
+        foul_late = evaluate_trailing_foul_strategy(
+            recommender=self.rec,
+            seconds_remaining=20.0,
+            margin=-3,
+            opp_in_bonus=True,
+            timeouts_left=1,
+            opp_on_ft_pct=0.62,
+        )
+        self.assertEqual(foul_late["recommendation"], "INTENTIONAL_FOUL")
+        self.assertGreater(foul_late["wpDelta"], 0.0)
+        self.assertIn("breakevenClockSec", foul_late["boundaryAnalysis"])
+        self.assertIn("breakevenOppFtPct", foul_late["boundaryAnalysis"])
+
+        defend_early = evaluate_trailing_foul_strategy(
+            recommender=self.rec,
+            seconds_remaining=48.0,
+            margin=-3,
+            opp_in_bonus=True,
+            timeouts_left=1,
+            opp_on_ft_pct=0.85,
+        )
+        self.assertEqual(defend_early["recommendation"], "DEFEND_STRAIGHT_UP")
+        self.assertLess(defend_early["wpDelta"], 0.0)
+
+        # Foul Up 3: 6s left vs 1.5s desperation heave
+        up3_short = evaluate_foul_up_3(
+            recommender=self.rec, seconds_remaining=6.0, opp_ft_pct=0.80, opp_3p_pct=0.38
+        )
+        self.assertIn(up3_short["recommendation"], {"FOUL_UP_3", "DEFEND_STRAIGHT_UP"})
+        self.assertIn("byOpp3pPct", up3_short["sensitivity"])
+        self.assertIn("byIntentionalMissOrebProb", up3_short["sensitivity"])
+
+        up3_heave = evaluate_foul_up_3(
+            recommender=self.rec, seconds_remaining=1.5, opp_ft_pct=0.80, opp_3p_pct=0.36
+        )
+        self.assertEqual(up3_heave["recommendation"], "DEFEND_STRAIGHT_UP")
+
+        # Targetability & inbounder ranking
+        okc_r = self.advisor.get_team_roster("2025-26", "OKC", rotation_only=True)
+        bos_r = self.advisor.get_team_roster("2025-26", "BOS", rotation_only=True)
+        ranked = rank_foul_targets_and_inbounders(
+            ft_df,
+            opp_on_ids=bos_r["playerId"].head(5).astype(int).tolist(),
+            own_bench_ids=okc_r["playerId"].iloc[5:10].astype(int).tolist(),
+            season_year="2025-26",
+            own_on_ids=okc_r["playerId"].head(5).astype(int).tolist(),
+        )
+        self.assertFalse(ranked["foulTargets"].empty)
+        self.assertFalse(ranked["inboundCandidates"].empty)
+        self.assertIn("playerName", ranked["bestFoulTarget"])
+        self.assertIn("playerName", ranked["bestInbounder"])
+
+    def test_step2_guardrails_timeout_alerts_and_live_runs(self) -> None:
+        # Guardrails: 0 rim protectors & <3 shooters should trigger penalties
+        no_rim_low_space = pd.DataFrame(
+            [
+                {"playerName": "G1", "archetype": "Primary Ball-Handler", "blkPer36": 0.2, "fg3aShare": 0.40, "fg3aPer36": 6.0},
+                {"playerName": "G2", "archetype": "Combo / Connector Guard", "blkPer36": 0.3, "fg3aShare": 0.15, "fg3aPer36": 1.2},
+                {"playerName": "W1", "archetype": "3&D / Perimeter Wing", "blkPer36": 0.4, "fg3aShare": 0.45, "fg3aPer36": 5.5},
+                {"playerName": "F1", "archetype": "Slasher / Paint Finisher", "blkPer36": 0.5, "fg3aShare": 0.10, "fg3aPer36": 0.8},
+                {"playerName": "F2", "archetype": "Slasher / Paint Finisher", "blkPer36": 0.7, "fg3aShare": 0.12, "fg3aPer36": 1.0},
+            ]
+        )
+        g_bad = evaluate_lineup_guardrails(no_rim_low_space)
+        self.assertEqual(g_bad["rimProtectorsAfter"], 0)
+        self.assertEqual(g_bad["shootersAfter"], 2)
+        self.assertAlmostEqual(g_bad["guardrailPenalty"], 3.75, places=2)
+        self.assertIn("NO_RIM_PROTECTION", g_bad["guardrailFlags"])
+
+        balanced = pd.DataFrame(
+            [
+                {"playerName": "G1", "archetype": "Primary Ball-Handler", "blkPer36": 0.2, "fg3aShare": 0.40, "fg3aPer36": 6.0},
+                {"playerName": "G2", "archetype": "Combo / Connector Guard", "blkPer36": 0.3, "fg3aShare": 0.35, "fg3aPer36": 4.2},
+                {"playerName": "W1", "archetype": "3&D / Perimeter Wing", "blkPer36": 0.4, "fg3aShare": 0.50, "fg3aPer36": 6.0},
+                {"playerName": "F1", "archetype": "Stretch Big", "blkPer36": 0.8, "fg3aShare": 0.42, "fg3aPer36": 5.0},
+                {"playerName": "C1", "archetype": "Rim-Protecting Big", "blkPer36": 2.1, "fg3aShare": 0.05, "fg3aPer36": 0.3},
+            ]
+        )
+        g_ok = evaluate_lineup_guardrails(balanced)
+        self.assertEqual(g_ok["guardrailPenalty"], 0.0)
+        self.assertEqual(g_ok["guardrailFlags"], [])
+
+        # SubstitutionAdvisor guardrail columns
+        okc_r = self.advisor.get_team_roster("2026-27", "OKC", rotation_only=True)
+        bos_r = self.advisor.get_team_roster("2026-27", "BOS", rotation_only=True)
+        sub_res = self.advisor.recommend_substitutions(
+            "2026-27",
+            "OKC",
+            "BOS",
+            okc_r["playerId"].head(5).astype(int).tolist(),
+            bos_r["playerId"].head(5).astype(int).tolist(),
+        )
+        top_df = sub_res["topSubInRecommendations"]
+        for col in ["rawNetSwing100", "rimProtectorsAfter", "shootersAfter", "guardrailPenalty", "guardrailFlags"]:
+            self.assertIn(col, top_df.columns)
+        self.assertIn("ownRimProtectorsOn", sub_res["context"])
+        self.assertIn("ownShootersOn", sub_res["context"])
+
+        # Timeout trigger: fatigued lineup + 8-0 opponent run -> HIGH trigger, Hydration Sponsor wording
+        okc_ids = okc_r["playerId"].head(5).astype(int).tolist()
+        tired_state = {pid: {"contSec": 600.0, "cumSec": 1800.0, "recentBenchSec": 0.0} for pid in okc_ids}
+        trig_high = evaluate_timeout_trigger(
+            own_on_ids=okc_ids,
+            fatigue_state=tired_state,
+            opp_scoring_run=8,
+            margin=-4,
+            period=3,
+            clock_sec=240.0,
+            timeouts_remaining=3,
+            profiles_df=self.profiles,
+        )
+        self.assertTrue(trig_high["shouldCallTimeout"])
+        self.assertEqual(trig_high["urgency"], "HIGH")
+        self.assertIn("Hydration Sponsor", trig_high["rationale"])
+        self.assertNotIn("2K Gatorade", trig_high["rationale"])
+        self.assertGreater(trig_high["estimatedHydrationGain"], 0.0)
+
+        trig_none = evaluate_timeout_trigger(
+            own_on_ids=okc_ids,
+            fatigue_state=tired_state,
+            opp_scoring_run=10,
+            margin=-4,
+            period=3,
+            clock_sec=240.0,
+            timeouts_remaining=0,
+            profiles_df=self.profiles,
+        )
+        self.assertFalse(trig_none["shouldCallTimeout"])
+
+        # Live attack alerts against h2h_defender_cards.parquet
+        h2h_cards = pd.read_parquet(PROCESSED_DIR / "h2h_defender_cards.parquet")
+        vuln_cand = h2h_cards[(h2h_cards["vsTallerEfgDelta"] >= 0.02) & (h2h_cards["vsTallerFGA"] >= 100) & (h2h_cards["heightInches"] <= 76)]
+        if not vuln_cand.empty:
+            def_id = int(vuln_cand.iloc[0]["defId"])
+            tall_scorer = self.profiles[(self.profiles["seasonYear"] == "2026-27") & (self.profiles["heightInches"] >= 80) & (self.profiles["usgPct"] >= 0.20)]
+            if not tall_scorer.empty:
+                atk_ids = tall_scorer["playerId"].head(5).astype(int).tolist()
+                alerts = detect_live_attack_alerts(
+                    own_on_ids=atk_ids,
+                    opp_on_ids=[def_id],
+                    profiles_df=self.profiles,
+                    h2h_defender_cards_df=h2h_cards,
+                    season_year="2026-27",
+                )
+                self.assertGreaterEqual(len(alerts), 1)
+                self.assertEqual(alerts[0]["alertType"], "Attack Matchup Now")
+
+        # Live PBP scoring run tracking
+        h_id, a_id = 100, 200
+        run_actions = [
+            {"period": 2, "clock": "PT06M00.00S", "teamId": h_id, "personId": 1, "actionType": "2pt", "scoreHome": 40, "scoreAway": 40, "possession": h_id},
+            {"period": 2, "clock": "PT05M30.00S", "teamId": a_id, "personId": 11, "actionType": "3pt", "scoreHome": 40, "scoreAway": 43, "possession": a_id},
+            {"period": 2, "clock": "PT05M00.00S", "teamId": a_id, "personId": 12, "actionType": "3pt", "scoreHome": 40, "scoreAway": 46, "possession": a_id},
+            {"period": 2, "clock": "PT04M30.00S", "teamId": a_id, "personId": 13, "actionType": "2pt", "scoreHome": 40, "scoreAway": 48, "possession": a_id},
+            {"period": 2, "clock": "PT04M20.00S", "teamId": h_id, "personId": 0, "actionType": "timeout", "subType": "full", "scoreHome": 40, "scoreAway": 48, "possession": h_id},
+        ]
+        rep = _replay_live_pbp_state(run_actions, h_id, a_id)
+        self.assertEqual(rep["awayUnansweredRun"], 8)
+        self.assertEqual(rep["awayRecentRun"], 8)
+        self.assertEqual(rep["homeTimeoutsRemaining"], 6)
+
+    def test_step3_opponent_scouting_and_app_import(self) -> None:
+        vuln_df, rot_df = load_scouting_tables()
+        self.assertEqual(int(vuln_df.isna().sum().sum()), 0)
+        self.assertEqual(int(rot_df.isna().sum().sum()), 0)
+        self.assertEqual(vuln_df[vuln_df["seasonYear"] == "ALL"]["teamTricode"].nunique(), 30)
+        self.assertEqual(rot_df[rot_df["seasonYear"] == "ALL"]["teamTricode"].nunique(), 30)
+
+        card = get_team_vulnerability_card(vuln_df, "BOS")
+        self.assertEqual(card["seasonUsed"], "ALL")
+        self.assertIn("vulnerabilityScore", card)
+        self.assertIn("leagueRanks", card)
+        self.assertEqual(card["leagueRanks"]["totalTeams"], 30)
+
+        rot_info = get_opponent_rotation_windows(rot_df, "BOS", season_year="2026-27")
+        self.assertEqual(rot_info["seasonUsed"], "2025-26")
+        self.assertEqual(len(rot_info["quarterWindows"]), 4)
+        self.assertEqual(len(rot_info["timeline"]), 48)
+
+        ot_alert = check_upcoming_star_rest_window(rot_df, "BOS", period=5, clock_sec=180.0)
+        self.assertFalse(ot_alert["alert"])
+        self.assertEqual(ot_alert["status"], "OT_NO_SCHEDULED_REST")
+
+        # Check app.py imports cleanly without runtime exceptions
+        import app as workbench_app
+
+        self.assertTrue(callable(workbench_app.load_all_engines))
+        self.assertTrue(callable(workbench_app.main))
 
 
 if __name__ == "__main__":

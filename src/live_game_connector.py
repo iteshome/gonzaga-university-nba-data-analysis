@@ -79,11 +79,19 @@ def fetch_live_slate(fallback_meta: pd.DataFrame | None = None) -> list[dict[str
     return slate
 
 
+def _elapsed_game_sec(period: int, clock_sec: float) -> float:
+    """Convert (period, remaining clock_sec) into continuous elapsed game seconds."""
+    if period <= 4:
+        return (period - 1) * 720.0 + max(0.0, 720.0 - clock_sec)
+    return 2880.0 + (period - 5) * 300.0 + max(0.0, 300.0 - clock_sec)
+
+
 def _replay_live_pbp_state(
     actions: list[dict[str, Any]],
     home_id: int,
     away_id: int,
     max_action_idx: int | None = None,
+    run_window_sec: float = 180.0,
 ) -> dict[str, Any]:
     """
     Replay live PlayByPlay actions sequentially up to max_action_idx to reconstruct:
@@ -132,6 +140,10 @@ def _replay_live_pbp_state(
     a_fouls_l2m = 0
     curr_period = 1
     curr_clock = 720.0
+    unanswered_h = 0
+    unanswered_a = 0
+    score_events: list[tuple[float, int, int]] = []
+    last_scoring_tid = 0
 
     prev_per = 0
     for per in sorted(by_per.keys()):
@@ -219,6 +231,21 @@ def _replay_live_pbp_state(
                     team_stats[home_id]["pts"] += sh - last_sh
                 if sa > last_sa:
                     team_stats[away_id]["pts"] += sa - last_sa
+            d_sh = max(0, sh - last_sh)
+            d_sa = max(0, sa - last_sa)
+            if d_sh > 0 or d_sa > 0:
+                score_events.append((_elapsed_game_sec(per, clk), d_sh, d_sa))
+                if d_sh > 0 and d_sa == 0:
+                    unanswered_h += d_sh
+                    unanswered_a = 0
+                    last_scoring_tid = home_id
+                elif d_sa > 0 and d_sh == 0:
+                    unanswered_a += d_sa
+                    unanswered_h = 0
+                    last_scoring_tid = away_id
+                else:
+                    unanswered_h = d_sh if d_sh > d_sa else 0
+                    unanswered_a = d_sa if d_sa > d_sh else 0
             last_sh, last_sa = sh, sa
 
             if act == "substitution" and pid != 0 and tid in (home_id, away_id):
@@ -272,6 +299,17 @@ def _replay_live_pbp_state(
     h_ortg, h_pace = _ortg_pace(home_id)
     a_ortg, a_pace = _ortg_pace(away_id)
 
+    curr_elapsed = _elapsed_game_sec(curr_period, curr_clock)
+    cutoff = curr_elapsed - max(30.0, float(run_window_sec))
+    pts_h_win = sum(dh for t, dh, _ in score_events if t >= cutoff)
+    pts_a_win = sum(da for t, _, da in score_events if t >= cutoff)
+    net_h_win = pts_h_win - pts_a_win
+    net_a_win = pts_a_win - pts_h_win
+
+    total_timeouts = 7 + max(0, curr_period - 4) * 2
+    h_to_rem = max(0, total_timeouts - h_to_used)
+    a_to_rem = max(0, total_timeouts - a_to_used)
+
     return {
         "period": curr_period,
         "clockSec": round(curr_clock, 1),
@@ -288,6 +326,17 @@ def _replay_live_pbp_state(
         "awayInBonus": int((h_fouls_q >= 5) or (curr_clock <= 120.0 and h_fouls_l2m >= 2)),
         "homeTimeoutsUsed": h_to_used,
         "awayTimeoutsUsed": a_to_used,
+        "homeTimeoutsRemaining": h_to_rem,
+        "awayTimeoutsRemaining": a_to_rem,
+        "homeRecentRun": int(max(unanswered_h, net_h_win)),
+        "awayRecentRun": int(max(unanswered_a, net_a_win)),
+        "homeUnansweredRun": int(unanswered_h),
+        "awayUnansweredRun": int(unanswered_a),
+        "homeLast3MinPts": int(pts_h_win),
+        "awayLast3MinPts": int(pts_a_win),
+        "homeLast3MinNet": int(net_h_win),
+        "awayLast3MinNet": int(net_a_win),
+        "lastScoringTeamId": last_scoring_tid,
         "homePreORtg": h_ortg,
         "awayPreORtg": a_ortg,
         "homePreSec": h_pace,
@@ -391,6 +440,25 @@ def fetch_live_game_state(game_id: str, replay_fraction: float = 1.0) -> dict[st
         "awayInBonus": away_in_bonus,
         "homeTimeoutsUsed": int(replay.get("homeTimeoutsUsed", 2)),
         "awayTimeoutsUsed": int(replay.get("awayTimeoutsUsed", 2)),
+        "homeTimeoutsRemaining": int(
+            home["timeoutsRemaining"]
+            if (replay_fraction >= 0.999 and status in (2, 3) and home.get("timeoutsRemaining") is not None)
+            else replay.get("homeTimeoutsRemaining", max(0, 7 - int(replay.get("homeTimeoutsUsed", 2))))
+        ),
+        "awayTimeoutsRemaining": int(
+            away["timeoutsRemaining"]
+            if (replay_fraction >= 0.999 and status in (2, 3) and away.get("timeoutsRemaining") is not None)
+            else replay.get("awayTimeoutsRemaining", max(0, 7 - int(replay.get("awayTimeoutsUsed", 2))))
+        ),
+        "homeRecentRun": int(replay.get("homeRecentRun", 0)),
+        "awayRecentRun": int(replay.get("awayRecentRun", 0)),
+        "homeUnansweredRun": int(replay.get("homeUnansweredRun", 0)),
+        "awayUnansweredRun": int(replay.get("awayUnansweredRun", 0)),
+        "homeLast3MinPts": int(replay.get("homeLast3MinPts", 0)),
+        "awayLast3MinPts": int(replay.get("awayLast3MinPts", 0)),
+        "homeLast3MinNet": int(replay.get("homeLast3MinNet", 0)),
+        "awayLast3MinNet": int(replay.get("awayLast3MinNet", 0)),
+        "lastScoringTeamId": int(replay.get("lastScoringTeamId", 0)),
         "homePreORtg": float(replay.get("homePreORtg", 114.0)),
         "awayPreORtg": float(replay.get("awayPreORtg", 114.0)),
         "homePreSec": float(replay.get("homePreSec", 14.2)),
