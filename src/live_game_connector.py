@@ -41,6 +41,7 @@ def fetch_live_slate(fallback_meta: pd.DataFrame | None = None) -> list[dict[str
                 {
                     "gameId": gid,
                     "gameStatus": status,
+                    "period": int(g.get("period", 0) or 0),
                     "awayTricode": away.get("teamTricode", ""),
                     "homeTricode": home.get("teamTricode", ""),
                     "awayScore": int(away.get("score", 0) or 0),
@@ -346,11 +347,50 @@ def _replay_live_pbp_state(
     }
 
 
-def fetch_live_game_state(game_id: str, replay_fraction: float = 1.0) -> dict[str, Any]:
+def _resolve_target_action_idx(
+    actions: list[dict[str, Any]],
+    target_period: int,
+    target_clock_sec: float,
+) -> tuple[int, bool]:
+    """
+    Resolve chronological PBP action cutoff for a target (period, clockSec remaining).
+    Returns (max_action_idx, is_at_or_past_end).
+    """
+    if not actions:
+        return 0, True
+
+    target_p = int(target_period)
+    target_c = float(target_clock_sec)
+    last_idx = -1
+    max_per = 1
+    min_clk_in_max_per = 720.0
+
+    for i, a in enumerate(actions):
+        p = int(a.get("period", 1) or 1)
+        c = _parse_clk(a.get("clock", ""))
+        if p > max_per:
+            max_per = p
+            min_clk_in_max_per = c
+        elif p == max_per and c < min_clk_in_max_per:
+            min_clk_in_max_per = c
+
+        if p < target_p or (p == target_p and c >= target_c - 1e-6):
+            last_idx = i
+
+    at_end = (target_p > max_per) or (target_p == max_per and target_c <= min_clk_in_max_per + 1e-6)
+    return (max(1, last_idx + 1) if last_idx >= 0 else 1), at_end
+
+
+def fetch_live_game_state(
+    game_id: str,
+    replay_fraction: float = 1.0,
+    target_period: int | None = None,
+    target_clock_sec: float | None = None,
+) -> dict[str, Any]:
     """
     Fetch live BoxScore + PlayByPlay for game_id.
-    When replay_fraction < 1.0 (e.g. demoing a finished game at Q3 or Q4 2:30),
-    replays PlayByPlay up to that moment so coaches can see live mid-game recommendations!
+    Supports exact replay by (target_period, target_clock_sec remaining) OR replay_fraction < 1.0
+    so coaches can jump directly to e.g. Q4 3:00 left.
     """
     gid = str(game_id).zfill(10)
     bx = boxscore.BoxScore(gid, timeout=12).get_dict().get("game", {})
@@ -386,13 +426,19 @@ def fetch_live_game_state(game_id: str, replay_fraction: float = 1.0) -> dict[st
         pbp_actions = []
 
     max_idx = None
-    if pbp_actions and replay_fraction < 0.999:
+    at_end = replay_fraction >= 0.999
+    if target_period is not None and target_clock_sec is not None and pbp_actions:
+        max_idx, at_end = _resolve_target_action_idx(pbp_actions, int(target_period), float(target_clock_sec))
+        if at_end:
+            max_idx = None
+    elif pbp_actions and replay_fraction < 0.999:
         max_idx = max(10, int(round(len(pbp_actions) * replay_fraction)))
 
     replay = _replay_live_pbp_state(pbp_actions, home_id, away_id, max_action_idx=max_idx)
 
-    # Prefer live BoxScore oncourt/score/clock when at full live state (status == 2 or replay_fraction >= 0.999)
-    if replay_fraction >= 0.999 and status in (2, 3) and len(h_on_live) == 5 and len(a_on_live) == 5:
+    # Prefer live BoxScore oncourt/score/clock when at full live/final state
+    use_live_box = at_end and status in (2, 3) and len(h_on_live) == 5 and len(a_on_live) == 5
+    if use_live_box:
         home_on_ids = h_on_live
         away_on_ids = a_on_live
         fouls_map = {**h_fouls, **a_fouls}
@@ -442,12 +488,12 @@ def fetch_live_game_state(game_id: str, replay_fraction: float = 1.0) -> dict[st
         "awayTimeoutsUsed": int(replay.get("awayTimeoutsUsed", 2)),
         "homeTimeoutsRemaining": int(
             home["timeoutsRemaining"]
-            if (replay_fraction >= 0.999 and status in (2, 3) and home.get("timeoutsRemaining") is not None)
+            if (use_live_box and home.get("timeoutsRemaining") is not None)
             else replay.get("homeTimeoutsRemaining", max(0, 7 - int(replay.get("homeTimeoutsUsed", 2))))
         ),
         "awayTimeoutsRemaining": int(
             away["timeoutsRemaining"]
-            if (replay_fraction >= 0.999 and status in (2, 3) and away.get("timeoutsRemaining") is not None)
+            if (use_live_box and away.get("timeoutsRemaining") is not None)
             else replay.get("awayTimeoutsRemaining", max(0, 7 - int(replay.get("awayTimeoutsUsed", 2))))
         ),
         "homeRecentRun": int(replay.get("homeRecentRun", 0)),

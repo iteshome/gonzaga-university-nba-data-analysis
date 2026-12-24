@@ -332,17 +332,35 @@ def main() -> None:
         if not slate:
             st.warning("Could not load NBA live scoreboard right now. Try refreshing or use the Manual Sandbox tabs.")
         else:
-            lc1, lc2, lc3, lc4 = st.columns([2.2, 0.9, 1.0, 0.6])
+            lc1, lc2, lc3, lc4, lc5 = st.columns([2.0, 0.85, 0.75, 1.1, 0.55])
             game_opts = {g["label"]: g for g in slate}
             sel_game_lbl = lc1.selectbox("Select Live / Today / Recent 2026–27 Game", list(game_opts.keys()), key="live_game_sel")
             sel_g = game_opts[sel_game_lbl]
             coach_side = lc2.radio("Coach Perspective", ["Home", "Away"], horizontal=True, key="live_side")
-            replay_pct = lc3.slider("Game Timeline (%)", 10, 100, 100 if sel_g["gameStatus"] == 2 else 88, step=2, key="live_pct")
-            if lc4.button("🔄 Refresh", key="live_refresh"):
+            q_labels = ["Q1", "Q2", "Q3", "Q4", "OT1"]
+            q_map = {"Q1": 1, "Q2": 2, "Q3": 3, "Q4": 4, "OT1": 5}
+            default_q_idx = min(max(int(sel_g.get("period") or 4) - 1, 0), 4) if sel_g["gameStatus"] == 2 else 3
+            sel_q_lbl = lc3.selectbox("Quarter", q_labels, index=default_q_idx, key="live_quarter")
+            target_period = q_map[sel_q_lbl]
+            max_q_sec = 300 if target_period >= 5 else 720
+            clock_stops = list(range(max_q_sec, -1, -30))
+            default_clk = 0 if sel_g["gameStatus"] == 2 else (120 if target_period >= 5 else 180)
+            sel_clk_sec = lc4.select_slider(
+                "Minute Left in Quarter",
+                options=clock_stops,
+                value=default_clk,
+                format_func=lambda s: f"{int(s // 60)}:{int(s % 60):02d}",
+                key=f"live_clk_{sel_q_lbl}",
+            )
+            if lc5.button("🔄 Refresh", key="live_refresh"):
                 st.rerun()
 
             try:
-                lst = fetch_live_game_state(sel_g["gameId"], replay_fraction=replay_pct / 100.0)
+                lst = fetch_live_game_state(
+                    sel_g["gameId"],
+                    target_period=target_period,
+                    target_clock_sec=float(sel_clk_sec),
+                )
                 h_tri = lst["homeTricode"] or sel_g["homeTricode"]
                 a_tri = lst["awayTricode"] or sel_g["awayTricode"]
                 own_tri = h_tri if coach_side == "Home" else a_tri

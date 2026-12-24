@@ -21,7 +21,7 @@ from src.lineup_guardrails import (
     evaluate_lineup_guardrails,
     evaluate_timeout_trigger,
 )
-from src.live_game_connector import _replay_live_pbp_state
+from src.live_game_connector import _replay_live_pbp_state, _resolve_target_action_idx
 from src.models import MODELS_DIR, PROCESSED_DIR, WP_FEATURES, EndGameRecommender, add_wp_features
 from src.opponent_scouting import (
     check_upcoming_star_rest_window,
@@ -411,6 +411,21 @@ class TestDataAndPossessions(unittest.TestCase):
         ot_alert = check_upcoming_star_rest_window(rot_df, "BOS", period=5, clock_sec=180.0)
         self.assertFalse(ot_alert["alert"])
         self.assertEqual(ot_alert["status"], "OT_NO_SCHEDULED_REST")
+
+        # Quarter + clock target action resolution (replaces Game Timeline %)
+        pbp_mock = [
+            {"period": 1, "clock": "PT11M30.00S"},
+            {"period": 1, "clock": "PT06M00.00S"},
+            {"period": 4, "clock": "PT04M30.00S"},
+            {"period": 4, "clock": "PT02M30.00S"},
+            {"period": 4, "clock": "PT00M15.00S"},
+        ]
+        idx_q4_3m, at_end_mid = _resolve_target_action_idx(pbp_mock, target_period=4, target_clock_sec=180.0)
+        self.assertEqual(idx_q4_3m, 3)  # stops after Q4 4:30 (before Q4 2:30)
+        self.assertFalse(at_end_mid)
+        idx_q4_end, at_end_zero = _resolve_target_action_idx(pbp_mock, target_period=4, target_clock_sec=0.0)
+        self.assertEqual(idx_q4_end, 5)
+        self.assertTrue(at_end_zero)
 
         # Check app.py imports cleanly without runtime exceptions
         import app as workbench_app
