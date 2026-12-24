@@ -16,6 +16,7 @@ from src.clutch_foul_engine import (
 )
 from src.data_loader import parse_clock_seconds
 from src.fatigue_gatorade import compute_gatorade_score
+from src.gm_engine import audit_team_roster, find_gm_specialists, simulate_roster_swap
 from src.lineup_guardrails import (
     detect_live_attack_alerts,
     evaluate_lineup_guardrails,
@@ -432,6 +433,64 @@ class TestDataAndPossessions(unittest.TestCase):
 
         self.assertTrue(callable(workbench_app.load_all_engines))
         self.assertTrue(callable(workbench_app.main))
+
+    def test_gm_war_room_audit_swap_and_specialists(self) -> None:
+        ft_df = load_clutch_ft_table()
+        resilience_df = pd.read_parquet(PROCESSED_DIR / "player_stamina_resilience.parquet")
+        h2h_def = pd.read_parquet(PROCESSED_DIR / "h2h_defender_cards.parquet")
+        h2h_off = pd.read_parquet(PROCESSED_DIR / "h2h_offender_cards.parquet")
+        vuln_df, rot_df = load_scouting_tables()
+
+        audit = audit_team_roster(
+            "OKC",
+            "2025-26",
+            self.profiles,
+            ft_df,
+            resilience_df,
+            h2h_def,
+            vuln_df=vuln_df,
+            rot_df=rot_df,
+            top_n_rotation=8,
+        )
+        self.assertEqual(audit["teamTricode"], "OKC")
+        self.assertEqual(audit["totalCombos"], 56)  # C(8, 5)
+        self.assertFalse(audit["combosDf"].empty)
+        self.assertGreaterEqual(len(audit["gmDiagnoses"]), 1)
+
+        out_pid = int(audit["rosterAuditDf"].iloc[-1]["playerId"])
+        bos_pool = self.profiles[(self.profiles["seasonYear"] == "2025-26") & (self.profiles["teamTricode"] == "BOS")]
+        in_pid = int(bos_pool.sort_values("shrunkNetRating", ascending=False).iloc[0]["playerId"])
+        sim = simulate_roster_swap(
+            own_team="OKC",
+            out_player_id=out_pid,
+            in_player_id=in_pid,
+            season_year="2025-26",
+            profiles_df=self.profiles,
+            clutch_ft_df=ft_df,
+            resilience_df=resilience_df,
+            h2h_def_cards_df=h2h_def,
+            h2h_off_cards_df=h2h_off,
+            vuln_df=vuln_df,
+            rot_df=rot_df,
+            rival_teams=["BOS", "DEN"],
+            top_n_rotation=8,
+        )
+        self.assertIn("closingScoreDelta", sim)
+        self.assertIn("viableBalancedDelta", sim)
+        self.assertFalse(sim["contenderFitDf"].empty)
+
+        gems = find_gm_specialists(
+            season_year="2025-26",
+            profiles_df=self.profiles,
+            clutch_ft_df=ft_df,
+            resilience_df=resilience_df,
+            h2h_def_cards_df=h2h_def,
+            h2h_off_cards_df=h2h_off,
+            category="LENGTH_OUTLIERS",
+            exclude_team="OKC",
+        )
+        self.assertFalse(gems.empty)
+        self.assertNotIn("OKC", set(gems["teamTricode"].tolist()))
 
 
 if __name__ == "__main__":
